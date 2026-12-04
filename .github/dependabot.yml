@@ -10,6 +10,12 @@ updates:
         dependency-type: production
       npm-development:
         dependency-type: development
+    ignore:
+      # typescript-eslint (used by eslint-config-next) rejects TypeScript 7 at
+      # load time, which breaks `npm run lint`. Remove once it supports TS 7:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
