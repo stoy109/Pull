@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -122,14 +123,16 @@ export default async function DashboardPage() {
               <CircleAlert className="h-7 w-7" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-extrabold text-[#0c261c]">{dashboard.pendingApplications} pelamar menunggu ditinjau</h2>
+              <h2 className="text-base font-extrabold text-[#0c261c]">
+                {dashboard.pendingApplications ? `${dashboard.pendingApplications} pelamar menunggu ditinjau` : "Tidak ada lamaran yang menunggu ditinjau"}
+              </h2>
               <p className="mt-1.5 text-xs font-medium leading-5 text-[#507f63] sm:text-[13px]">
-                Tinjau kandidat lebih awal agar kebutuhan tim {businessName} cepat terpenuhi.
+                {dashboard.pendingApplications ? `Tinjau kandidat untuk membantu memenuhi kebutuhan tim ${businessName}.` : "Butuh pekerja tambahan? Terbitkan lowongan baru."}
               </p>
             </div>
-            <a href="/dashboard/publish" className="inline-flex h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-[#07964d] px-6 text-xs font-extrabold text-white shadow-[0_8px_18px_rgba(7,150,77,.18)] transition hover:bg-[#087d44]">
-              {dashboard.pendingApplications ? "Lihat data lowongan" : "Buat lowongan"} <ArrowRight className="h-4 w-4" />
-            </a>
+            <Link href={dashboard.pendingApplications ? "/dashboard/jobs" : "/dashboard/publish"} className="inline-flex h-12 shrink-0 items-center justify-center gap-3 rounded-xl bg-[#07964d] px-6 text-xs font-extrabold text-white shadow-[0_8px_18px_rgba(7,150,77,.18)] transition hover:bg-[#087d44]">
+              {dashboard.pendingApplications ? "Tinjau lamaran" : "Buat lowongan"} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
           </section>
 
           <section id="peluang" className="grid flex-1 auto-rows-fr items-stretch gap-4 md:grid-cols-3">
