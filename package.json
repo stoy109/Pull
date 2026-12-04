@@ -12,6 +12,7 @@
     "verify:impact": "node scripts/verify-impact-dashboard.mjs",
     "verify:roles": "node scripts/verify-role-boundaries.mjs",
     "verify:role-data": "node scripts/verify-role-dashboard-data.mjs",
+    "verify:security": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-security-boundaries.mjs",
     "provision:roles": "node scripts/provision-role-demo-accounts.mjs",
     "seed:roles": "node scripts/seed-role-demo-data.mjs",
     "qa:users": "node scripts/qa/qa-users.mjs create",

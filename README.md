@@ -342,6 +342,8 @@ npm run build
 - The `kyc-documents` Storage bucket is private.
 - Owners can upload and read their own documents; admins review them through short-lived signed URLs.
 - Uploads are limited to PDF, JPEG, and PNG up to 850 KB. `lib/kyc/document-file.ts` checks each file's leading bytes against its declared type before it is stored.
+- Owners can write to their folder with the Storage API directly, which skips that check, so the admin review checks the stored object again (`lib/kyc/stored-document.ts`). A file whose bytes do not match the type it is served as gets no signed link and cannot be approved.
+- Owners can delete only uploads that no KYC submission references, so submitted evidence stays in place.
 - The bucket and its policies are created by the migrations in `supabase/migrations/`.
 
 ### Notifications
@@ -388,6 +390,12 @@ These scripts check role boundaries and dashboard data against a configured Supa
 npm run verify:roles
 npm run verify:role-data
 npm run verify:impact
+```
+
+`npm run verify:security` attacks the database boundaries directly with the public key: anonymous access, role escalation, cross-user reads and writes, admin RPCs, suspended accounts, the verified WhatsApp number, and KYC Storage. It creates and deletes its own users, so it runs only against a local stack:
+
+```bash
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... npm run verify:security
 ```
 
 ### QA suites

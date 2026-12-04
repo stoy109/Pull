@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/access";
+import { inspectStoredKycDocument } from "@/lib/kyc/stored-document";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function returnUrl(formData: FormData, result: "approved" | "rejected" | "invalid" | "stale" | "error") {
+function returnUrl(formData: FormData, result: "approved" | "rejected" | "invalid" | "stale" | "file" | "error") {
   const rawStatus = formData.get("returnStatus");
   const status = rawStatus === "approved" || rawStatus === "rejected" || rawStatus === "all"
     ? rawStatus
@@ -39,6 +40,22 @@ export async function reviewKycAction(formData: FormData): Promise<void> {
   }
 
   const supabase = await createClient();
+
+  // Approval vouches for the document, so re-check the stored file here rather
+  // than trusting that the reviewer saw the warning on the page.
+  if (decision === "approve") {
+    const { data: submission, error: lookupError } = await supabase
+      .from("kyc_submissions")
+      .select("storage_path")
+      .eq("id", submissionId)
+      .maybeSingle<{ storage_path: string }>();
+    if (lookupError || !submission) redirect(returnUrl(formData, lookupError ? "error" : "invalid"));
+    const document = await inspectStoredKycDocument(supabase, submission.storage_path);
+    if (document.status !== "verified") {
+      redirect(returnUrl(formData, document.status === "mismatch" ? "file" : "error"));
+    }
+  }
+
   const { error } = await supabase.rpc("review_kyc_submission", {
     submission_id: submissionId,
     approved: decision === "approve",

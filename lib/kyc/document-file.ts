@@ -53,6 +53,25 @@ export async function inspectKycFile(file: unknown): Promise<KycFileCheck> {
   return { ok: true, file, contentType: kind.contentType, extension: kind.extension };
 }
 
+/** Number of leading bytes needed to recognise every accepted file kind. */
+export const KYC_SIGNATURE_BYTES = SIGNATURE_BYTES;
+
+/**
+ * Checks a stored KYC object before an administrator opens or approves it.
+ *
+ * Users can write to their own folder in the bucket directly with the
+ * Storage API, bypassing `inspectKycFile`, and the bucket only checks the
+ * Content-Type they declare. The object is trusted only when its leading
+ * bytes match an accepted kind and the Content-Type it is served with is that
+ * same kind, so the browser cannot be handed something else under a PDF or
+ * image label.
+ */
+export function isTrustedKycObject(head: Uint8Array, servedContentType: string | null) {
+  const contentType = servedContentType?.split(";")[0]?.trim().toLowerCase();
+  const kind = KYC_FILE_KINDS.find((candidate) => candidate.contentType === contentType);
+  return Boolean(kind && startsWith(head, kind.signature));
+}
+
 /** Keeps a display-safe subset of the client-supplied file name. */
 export function safeKycFileName(name: string) {
   return name.replace(/[^a-zA-Z0-9._ -]/g, "").slice(0, 120);
