@@ -4,17 +4,11 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/require-role";
+import { KYC_BUCKET, inspectKycFile, safeKycFileName } from "@/lib/kyc/document-file";
 import { createClient } from "@/lib/supabase/server";
 import { supplierTargetDiscountDescription } from "@/features/supplier/workspace";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const KYC_BUCKET = "kyc-documents";
-const MAX_KYC_FILE_BYTES = 850_000;
-const KYC_FILE_TYPES: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-};
 
 function field(formData: FormData, key: string, max: number) {
   const value = formData.get(key);
@@ -138,14 +132,10 @@ export async function setNotificationPreferencesAction(formData: FormData) {
 export async function submitKycRecordAction(formData: FormData) {
   const { user } = await requireRole(["supplier"]);
   const documentType = field(formData, "documentType", 80).toUpperCase();
-  const document = formData.get("document");
-  if (!["NIB", "SIUP"].includes(documentType) || !(document instanceof File) ||
-    document.size < 1 || document.size > MAX_KYC_FILE_BYTES) {
-    finish("/supplier/store", "validation");
-  }
+  if (!["NIB", "SIUP"].includes(documentType)) finish("/supplier/store", "validation");
 
-  const extension = KYC_FILE_TYPES[document.type];
-  if (!extension) finish("/supplier/store", "validation");
+  const file = await inspectKycFile(formData.get("document"));
+  if (!file.ok) finish("/supplier/store", "validation");
 
   const supabase = await createClient();
   const { data: pending, error: pendingError } = await supabase
@@ -158,22 +148,21 @@ export async function submitKycRecordAction(formData: FormData) {
   if (pendingError) finish("/supplier/store", rpcFailure(pendingError));
   if (pending) finish("/supplier/store", "validation");
 
-  const storagePath = `${user.id}/${randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage.from(KYC_BUCKET).upload(storagePath, document, {
+  const storagePath = `${user.id}/${randomUUID()}.${file.extension}`;
+  const { error: uploadError } = await supabase.storage.from(KYC_BUCKET).upload(storagePath, file.file, {
     cacheControl: "3600",
-    contentType: document.type,
+    contentType: file.contentType,
     upsert: false,
   });
   if (uploadError) finish("/supplier/store", rpcFailure(uploadError));
 
-  const safeName = document.name.replace(/[^a-zA-Z0-9._ -]/g, "").slice(0, 120);
   const { error } = await supabase.rpc("submit_kyc_record", {
     kyc_document_type: documentType,
     kyc_storage_path: storagePath,
     kyc_metadata: {
-      content_type: document.type,
-      original_name: safeName,
-      size: document.size,
+      content_type: file.contentType,
+      original_name: safeKycFileName(file.file.name),
+      size: file.file.size,
     },
   });
   if (error) await supabase.storage.from(KYC_BUCKET).remove([storagePath]);

@@ -4,19 +4,13 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/access";
+import { KYC_BUCKET, inspectKycFile, safeKycFileName } from "@/lib/kyc/document-file";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const AVAILABILITY = new Set(["available", "limited", "unavailable"]);
 const PREFERENCE_RADII = new Set([3, 5, 10, 20, 50]);
-const KYC_BUCKET = "kyc-documents";
-const MAX_KYC_FILE_BYTES = 850_000;
-const KYC_FILE_TYPES: Record<string, string> = {
-  "application/pdf": "pdf",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-};
 const KYC_DOCUMENT_TYPES = new Set(["KTP", "SIM", "PASPOR"]);
 const SETUP_ERROR_CODES = new Set(["42P01", "42703", "42883", "PGRST202", "PGRST204"]);
 
@@ -222,17 +216,14 @@ export async function saveWorkerPreferencesAction(formData: FormData) {
 export async function submitKycRecordAction(formData: FormData) {
   const { user } = await requireRole(["pekerja"]);
   const documentType = textField(formData, "documentType").toUpperCase();
-  const document = formData.get("document");
 
   if (!KYC_DOCUMENT_TYPES.has(documentType)) {
     redirect("/worker/profile?notice=kyc-validation");
   }
-  if (!(document instanceof File) || document.size < 1 || document.size > MAX_KYC_FILE_BYTES) {
-    redirect("/worker/profile?notice=kyc-file-size");
+  const file = await inspectKycFile(formData.get("document"));
+  if (!file.ok) {
+    redirect(`/worker/profile?notice=${file.reason === "size" ? "kyc-file-size" : "kyc-file-type"}`);
   }
-
-  const extension = KYC_FILE_TYPES[document.type];
-  if (!extension) redirect("/worker/profile?notice=kyc-file-type");
 
   const supabase = await createClient();
   const { data: pending, error: pendingError } = await supabase
@@ -248,23 +239,22 @@ export async function submitKycRecordAction(formData: FormData) {
   }
   if (pending) redirect("/worker/profile?notice=kyc-pending");
 
-  const storagePath = `${user.id}/${randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage.from(KYC_BUCKET).upload(storagePath, document, {
+  const storagePath = `${user.id}/${randomUUID()}.${file.extension}`;
+  const { error: uploadError } = await supabase.storage.from(KYC_BUCKET).upload(storagePath, file.file, {
     cacheControl: "3600",
-    contentType: document.type,
+    contentType: file.contentType,
     upsert: false,
   });
 
   if (uploadError) redirect("/worker/profile?notice=kyc-storage");
 
-  const safeOriginalName = document.name.replace(/[^a-zA-Z0-9._ -]/g, "").slice(0, 120);
   const { error } = await supabase.rpc("submit_kyc_record", {
     kyc_document_type: documentType,
     kyc_storage_path: storagePath,
     kyc_metadata: {
-      content_type: document.type,
-      original_name: safeOriginalName,
-      size: document.size,
+      content_type: file.contentType,
+      original_name: safeKycFileName(file.file.name),
+      size: file.file.size,
     },
   });
 
