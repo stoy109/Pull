@@ -1,13 +1,35 @@
 const STATIC_CACHE = "pull-static-v6";
 const MAP_CACHE = "pull-map-v1";
 const PRECACHE_URLS = [
-  "/",
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon.png?pull-logo",
   "/apple-icon.png",
   "/icon.svg",
 ];
+
+function offlineResponse() {
+  return new Response(`<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tidak ada koneksi | Pull</title>
+  <style>
+    body { margin: 0; padding: 2rem 1.25rem; font: 1rem/1.6 system-ui, sans-serif; color: #10231d; background: #f8faf7; }
+    main { max-width: 32rem; margin: 12vh auto 0; }
+    a { color: #145c46; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Tidak ada koneksi</h1>
+    <p>Pull belum bisa memuat halaman ini. Setelah koneksi kembali, muat ulang halaman untuk melanjutkan.</p>
+    <a href="/">Kembali ke halaman masuk</a>
+  </main>
+</body>
+</html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
 
 async function trimCache(cache, maximumEntries) {
   const keys = await cache.keys();
@@ -34,11 +56,13 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => ![STATIC_CACHE, MAP_CACHE].includes(key)).map((key) => caches.delete(key))),
-    ),
+    (async () => {
+      const keys = await caches.keys();
+      const obsolete = keys.filter((key) => /^pull-(?:static|map)-v\d+$/.test(key) && ![STATIC_CACHE, MAP_CACHE].includes(key));
+      await Promise.all(obsolete.map((key) => caches.delete(key)));
+      await self.clients.claim();
+    })(),
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", (event) => {
@@ -62,7 +86,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (event.request.mode === "navigate") {
-    event.respondWith(fetch(event.request).catch(() => caches.match("/")));
+    event.respondWith(fetch(event.request).catch(offlineResponse));
     return;
   }
 

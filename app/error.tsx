@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { RetryLoadButton } from "@/components/route-error-feedback";
 
 export default function AppError({
   error,
-  reset,
-}: Readonly<{ error: Error & { digest?: string }; reset: () => void }>) {
+  retry,
+}: Readonly<{ error: Error & { digest?: string }; retry: () => void }>) {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f6f8f5] px-5 py-12">
       <section className="w-full max-w-md rounded-[24px] border border-[#e0e8e3] bg-white p-7 text-center shadow-[0_20px_50px_rgba(23,58,44,.08)]">
@@ -22,13 +23,7 @@ export default function AppError({
             Kode: {error.digest}
           </p>
         ) : null}
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#0b7449] px-5 text-xs font-extrabold text-white transition hover:bg-[#066b36]"
-        >
-          <RefreshCw className="h-4 w-4" /> Coba lagi
-        </button>
+        <RetryLoadButton retry={retry} />
       </section>
     </main>
   );
