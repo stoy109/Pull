@@ -1,6 +1,7 @@
 import "server-only";
 
 import { parseAppRole, type AppRole } from "@/lib/auth/roles";
+import { inspectStoredKycDocument, type StoredKycDocument } from "@/lib/kyc/stored-document";
 import { createClient } from "@/lib/supabase/server";
 
 export type KycQueueStatus = "pending" | "approved" | "rejected" | "all";
@@ -21,7 +22,9 @@ export type AdminKycSubmission = {
   verificationLevel: number;
   documentType: string;
   storagePath: string | null;
+  /** Signed link, present only when the stored file passed the content check. */
   documentUrl: string | null;
+  documentCheck: StoredKycDocument["status"] | "missing";
   metadata: {
     fileName: string | null;
     mimeType: string | null;
@@ -122,6 +125,7 @@ export async function getAdminKyc(filters: AdminKycFilters): Promise<AdminKycDat
       documentType: asString(submission.document_type, "Dokumen KYC"),
       storagePath: asNullableString(submission.storage_path),
       documentUrl: null,
+      documentCheck: "missing",
       metadata: {
         fileName: asNullableString(metadata.file_name),
         mimeType: asNullableString(metadata.mime_type),
@@ -137,10 +141,8 @@ export async function getAdminKyc(filters: AdminKycFilters): Promise<AdminKycDat
   });
   const signedSubmissions = await Promise.all(parsedSubmissions.map(async (submission) => {
     if (!submission.storagePath) return submission;
-    const { data: signed } = await supabase.storage
-      .from("kyc-documents")
-      .createSignedUrl(submission.storagePath, 300);
-    return { ...submission, documentUrl: signed?.signedUrl ?? null };
+    const document = await inspectStoredKycDocument(supabase, submission.storagePath);
+    return { ...submission, documentUrl: document.signedUrl, documentCheck: document.status };
   }));
 
   return {

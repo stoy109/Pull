@@ -34,7 +34,13 @@ const RESULT_MESSAGES: Record<string, { message: string; classes: string }> = {
   rejected: { message: "KYC ditolak. Catatan tersimpan dan pengguna telah diberi notifikasi.", classes: "border-[#efc9cb] bg-[#fff3f3] text-[#a63c46]" },
   invalid: { message: "Keputusan atau catatan review tidak valid.", classes: "border-[#efc9cb] bg-[#fff3f3] text-[#a63c46]" },
   stale: { message: "Pengajuan tersebut sudah direview oleh administrator lain.", classes: "border-[#ecd4ae] bg-[#fff8ed] text-[#98601e]" },
+  file: { message: "Dokumen tidak lolos pemeriksaan isi file, jadi tidak dapat disetujui. Tolak pengajuan dan minta pengguna mengunggah ulang.", classes: "border-[#efc9cb] bg-[#fff3f3] text-[#a63c46]" },
   error: { message: "Review belum dapat disimpan. Silakan coba lagi.", classes: "border-[#efc9cb] bg-[#fff3f3] text-[#a63c46]" },
+};
+
+const DOCUMENT_CHECK_MESSAGES: Partial<Record<AdminKycSubmission["documentCheck"], string>> = {
+  mismatch: "Isi file tidak sesuai jenisnya. Dokumen tidak dibuka; tolak dan minta unggah ulang.",
+  unavailable: "Dokumen belum dapat diperiksa. Muat ulang halaman sebelum meninjau.",
 };
 
 function formatDateTime(value: string | null) {
@@ -184,7 +190,7 @@ export default async function AdminKycPage({
                 <div className="mt-5 grid gap-3 md:grid-cols-3">
                   <div className="rounded-2xl bg-[#f5f8f6] p-4"><p className="text-[9px] font-extrabold uppercase tracking-[0.1em] text-[#779087]">Jenis dokumen</p><p className="mt-2 text-xs font-extrabold">{submission.documentType}</p></div>
                   <div className="rounded-2xl bg-[#f5f8f6] p-4"><p className="text-[9px] font-extrabold uppercase tracking-[0.1em] text-[#779087]">File aman</p><p className="mt-2 break-all text-xs font-extrabold">{submission.metadata.fileName ?? "Nama file tidak tersedia"}</p><p className="mt-1 text-[9px] font-semibold text-[#7b8984]">{[submission.metadata.mimeType, fileSize].filter(Boolean).join(" · ") || "Metadata file terbatas"}</p></div>
-                  <div className="rounded-2xl bg-[#f5f8f6] p-4"><p className="text-[9px] font-extrabold uppercase tracking-[0.1em] text-[#779087]">Dokumen privat</p><code className="mt-2 block break-all text-[10px] font-bold text-[#315b4c]">{submission.storagePath ?? "Path tidak lolos validasi"}</code>{submission.documentUrl ? <a href={submission.documentUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#087447]">Buka dokumen 5 menit <ExternalLink className="h-3.5 w-3.5" /></a> : null}</div>
+                  <div className="rounded-2xl bg-[#f5f8f6] p-4"><p className="text-[9px] font-extrabold uppercase tracking-[0.1em] text-[#779087]">Dokumen privat</p><code className="mt-2 block break-all text-[10px] font-bold text-[#315b4c]">{submission.storagePath ?? "Path tidak lolos validasi"}</code>{submission.documentUrl ? <a href={submission.documentUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-extrabold text-[#087447]">Buka dokumen 5 menit <ExternalLink className="h-3.5 w-3.5" /></a> : DOCUMENT_CHECK_MESSAGES[submission.documentCheck] ? <p className="mt-3 text-[10px] font-extrabold text-[#a63c46]">{DOCUMENT_CHECK_MESSAGES[submission.documentCheck]}</p> : null}</div>
                 </div>
 
                 {submission.status === "pending" ? <div className="mt-5"><ReviewForms submission={submission} status={filters.status} page={filters.page} /></div> : (
