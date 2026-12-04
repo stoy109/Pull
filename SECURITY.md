@@ -27,5 +27,5 @@ Valid reports will be credited in the release notes unless you prefer to stay an
 
 ## Hardening notes
 
-- Baseline security headers are configured in [`vercel.json`](./vercel.json) and apply to preview and production deployments. The framework banner (`x-powered-by`) is disabled in [`next.config.ts`](./next.config.ts). A full Content-Security-Policy is planned as a follow-up.
+- Baseline security headers are configured in [`vercel.json`](./vercel.json) and apply to preview and production deployments. The framework banner (`x-powered-by`) is disabled in [`next.config.ts`](./next.config.ts). A Content-Security-Policy is sent in **report-only** mode from `next.config.ts` (`lib/security/content-security-policy.ts`). It restricts `connect-src` to the configured Supabase project, and sets `frame-ancestors`, `object-src`, `base-uri` and `form-action`. Scripts and styles still allow `'unsafe-inline'` because most pages are statically prerendered and cannot carry a nonce. To enforce it, review violations on authenticated pages, then rename the header to `Content-Security-Policy`.
 - Automated dependency updates (Dependabot) and CodeQL code scanning are enabled for this repository.
