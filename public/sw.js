@@ -1,12 +1,12 @@
-const STATIC_CACHE = "pull-static-v4";
+const STATIC_CACHE = "pull-static-v6";
 const MAP_CACHE = "pull-map-v1";
 const PRECACHE_URLS = [
   "/",
   "/manifest.webmanifest",
-  "/icon.png",
+  "/icon-192.png",
+  "/icon.png?pull-logo",
   "/apple-icon.png",
   "/icon.svg",
-  "/apple-icon.svg",
 ];
 
 async function trimCache(cache, maximumEntries) {
