@@ -353,7 +353,7 @@ npm run build
 
 ### Security headers
 
-`vercel.json` sets `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, and `Cross-Origin-Opener-Policy: same-origin` for every deployment. `next.config.ts` disables the `X-Powered-By` header. A full Content-Security-Policy is a documented follow-up in [`SECURITY.md`](SECURITY.md).
+`vercel.json` sets `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, and `Cross-Origin-Opener-Policy: same-origin` for every deployment. `next.config.ts` disables the `X-Powered-By` header and sends a `Content-Security-Policy-Report-Only` header built by `lib/security/content-security-policy.ts`. Browsers log violations to the console without blocking anything; see [`SECURITY.md`](SECURITY.md) for the plan to enforce it.
 
 ### Reporting a vulnerability
 
@@ -443,7 +443,7 @@ Pull is under active development on `master`. The following gaps apply to the cu
 | Email digest | Dormant unless `RESEND_API_KEY` and `EMAIL_FROM` are set. In-app notifications are unaffected. |
 | Web Push | Not implemented. Notifications are in-app, realtime, and optionally emailed. |
 | Phone verification | Hidden unless `NEXT_PUBLIC_PHONE_VERIFICATION_ENABLED=true` and an SMS provider is configured in Supabase. |
-| Content-Security-Policy | Not yet enabled; baseline headers are configured in `vercel.json`. |
+| Content-Security-Policy | Sent in report-only mode. Public pages showed no violations in headless Chrome; authenticated pages (map, realtime) still need review before the policy is enforced. |
 
 ## Contributors
 

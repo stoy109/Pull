@@ -9,6 +9,7 @@ Pull is deployed continuously from `master` and does not publish versioned relea
 ### Security
 - KYC uploads (worker and supplier) now check the file's leading bytes as well as its declared type, so a file can no longer be stored under a PDF, JPEG, or PNG type it does not match. Both upload actions share one validator in `lib/kyc/document-file.ts`. (#27)
 - The daily digest cron endpoint compares its bearer secret in constant time. (#27)
+- A Content-Security-Policy is now sent in report-only mode.
 - Patched `react-router-dom` (7.18.4 → 7.18.7, GHSA-2rq8-3rm6-2w8f and GHSA-qhgm-jj2j-75wj) and `cross-spawn` (dev tooling). `npm audit` now reports no vulnerabilities. (#22)
 
 ### Performance
