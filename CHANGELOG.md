@@ -7,6 +7,9 @@ Pull is deployed continuously from `master` and does not publish versioned relea
 ## 2026-12-05
 
 ### Security
+- The Content-Security-Policy is now enforced. Routes rendered per request (signed-in areas, public UMKM profiles, dynamic onboarding steps) use a per-request nonce with `'strict-dynamic'` instead of `'unsafe-inline'` scripts; prerendered pages keep the static policy. Removed unused `blob:` images and `data:` fonts, set `frame-src 'none'` and `base-uri 'none'`, and allowed HTTPS images for owner-supplied logos and product photos and OpenStreetMap tiles in `connect-src` for the service worker.
+- The 404 page renders per request, so an unknown URL under a nonce route still runs its scripts.
+- Baseline security headers moved from `vercel.json` to `next.config.ts`, so they also apply outside Vercel.
 - KYC uploads (worker and supplier) now check the file's leading bytes as well as its declared type, so a file can no longer be stored under a PDF, JPEG, or PNG type it does not match. Both upload actions share one validator in `lib/kyc/document-file.ts`. (#27)
 - The daily digest cron endpoint compares its bearer secret in constant time. (#27)
 - A Content-Security-Policy is now sent in report-only mode.
@@ -18,6 +21,7 @@ Pull is deployed continuously from `master` and does not publish versioned relea
 - Gzipped JS on the login and register pages dropped from 218 KiB to 189 KiB, about 13% less. Both figures come from local production builds. (#23)
 
 ### Fixed
+- The auth proxy now returns the response that carries refreshed session cookies. It used to return the response created before the token refresh, so the rotated refresh token never reached the browser.
 - The service worker returns an explicit offline page instead of a cached `/` that could be stale or for another role. It also stops precaching `/`, cleans up only its own old caches, and `/sw.js` is no longer routed through the auth proxy. (#22)
 - Error boundaries use the stable `retry()` API, so "Coba lagi" refetches server data. (#22)
 - The UMKM dashboard banner no longer says "0 pelamar menunggu ditinjau". It links to the jobs list when applicants are waiting. (#22)

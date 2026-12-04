@@ -211,7 +211,7 @@ scripts/           Demo provisioning, verification, and QA suites
 supabase/          SQL migrations and local Supabase configuration
 docs/              Setup notes, design references, README assets
 proxy.ts           Supabase session refresh for matched routes
-vercel.json        Cron schedule and security headers
+vercel.json        Cron schedule
 ```
 
 ## Getting started
@@ -353,7 +353,14 @@ npm run build
 
 ### Security headers
 
-`vercel.json` sets `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, and `Cross-Origin-Opener-Policy: same-origin` for every deployment. `next.config.ts` disables the `X-Powered-By` header and sends a `Content-Security-Policy-Report-Only` header built by `lib/security/content-security-policy.ts`. Browsers log violations to the console without blocking anything; see [`SECURITY.md`](SECURITY.md) for the plan to enforce it.
+`next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, and `Cross-Origin-Opener-Policy: same-origin` on every response, so `next start` and self-hosted deployments get them too, and disables `X-Powered-By`. Vercel adds HSTS on its domains.
+
+An enforced Content-Security-Policy is built by `lib/security/content-security-policy.ts` in two variants:
+
+- **Nonce policy** for routes rendered per request (`/admin`, `/dashboard`, `/supplier`, `/worker`, `/umkm/[slug]`, `/verify-phone`, `/auth/redirect`, and the dynamic onboarding steps). `proxy.ts` generates a fresh nonce per request; Next.js stamps it on its scripts, and `'strict-dynamic'` lets them load the rest of the bundle. `'unsafe-inline'` scripts are not allowed there.
+- **Static policy** for prerendered pages (sign-in, register, legal pages, `/showcase`), sent from `next.config.ts`. These pages are built once and cannot carry a nonce, so they keep `'unsafe-inline'` for scripts.
+
+Both allow styles inline (React `style` attributes), images from HTTPS hosts (owner-supplied logos and product photos), fonts and scripts from the app origin only, and network requests only to the app, the configured Supabase project (REST, Auth, Storage, Realtime) and OpenStreetMap tiles. Framing, plugins, `<base>` and off-site form targets are blocked. If you add a route under a nonce prefix, check that the build lists it as dynamic (ƒ).
 
 ### Reporting a vulnerability
 
@@ -429,7 +436,7 @@ Pull is deployed on Vercel at [https://pull-phi.vercel.app/](https://pull-phi.ve
    - `vercel.json` schedules `/api/notifications/digest` at `01:00 UTC` every day.
    - Set `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `EMAIL_FROM`.
    - Vercel sends `Authorization: Bearer <CRON_SECRET>` to the endpoint.
-5. Deploy. Preview deployments receive the same security headers from `vercel.json`.
+5. Deploy. Preview deployments receive the same security headers from `next.config.ts`.
 
 The regular application routes do not need a service-role key; only the digest route uses one, server-side.
 
@@ -443,7 +450,7 @@ Pull is under active development on `master`. The following gaps apply to the cu
 | Email digest | Dormant unless `RESEND_API_KEY` and `EMAIL_FROM` are set. In-app notifications are unaffected. |
 | Web Push | Not implemented. Notifications are in-app, realtime, and optionally emailed. |
 | Phone verification | Hidden unless `NEXT_PUBLIC_PHONE_VERIFICATION_ENABLED=true` and an SMS provider is configured in Supabase. |
-| Content-Security-Policy | Sent in report-only mode. Public pages showed no violations in headless Chrome; authenticated pages (map, realtime) still need review before the policy is enforced. |
+| Content-Security-Policy | Enforced. Nonce-based on per-request routes, `'unsafe-inline'` scripts only on prerendered pages. Validated in Chrome across sign-up, onboarding, every role dashboard, maps (with and without the service worker), Realtime, KYC review and sign-out. |
 
 ## Contributors
 
