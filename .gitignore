@@ -46,3 +46,9 @@ skills-lock.json
 
 # QA suites write screenshots here
 scripts/qa/shots/
+
+/e2e/supabase/migrations/
+/e2e/supabase/.temp/
+/e2e/supabase/.branches/
+/test-results/
+/playwright-report/
