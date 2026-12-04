@@ -25,6 +25,7 @@ Pull is deployed continuously from `master` and does not publish versioned relea
 - Gzipped JS on the login and register pages dropped from 218 KiB to 189 KiB, about 13% less. Both figures come from local production builds. (#23)
 
 ### Fixed
+- Workers can save their job preferences again. The `worker_preferences` RLS policies called `current_active_role()`, which `authenticated` may not execute, so every save failed. Migration `202612050002`.
 - The auth proxy now returns the response that carries refreshed session cookies. It used to return the response created before the token refresh, so the rotated refresh token never reached the browser.
 - The service worker returns an explicit offline page instead of a cached `/` that could be stale or for another role. It also stops precaching `/`, cleans up only its own old caches, and `/sw.js` is no longer routed through the auth proxy. (#22)
 - Error boundaries use the stable `retry()` API, so "Coba lagi" refetches server data. (#22)

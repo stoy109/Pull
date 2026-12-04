@@ -116,11 +116,25 @@ try {
   check("no direct DELETE on pools (RPC-only table)", denied(await umkmA.client.from("pools").delete().eq("owner_id", umkmB.id)));
   check("no direct UPDATE on kyc_submissions (RPC-only table)", denied(await umkmA.client.from("kyc_submissions").update({ status: "approved" }).eq("user_id", umkmA.id)));
 
+  // ------------------------------------------------ worker preferences
+  const preferences = (userId) => ({ user_id: userId, availability: "available", preferred_categories: ["Produksi"], minimum_wage: 100000, radius_km: 10 });
+  const ownPreferences = await worker.client.from("worker_preferences").upsert(preferences(worker.id), { onConflict: "user_id" });
+  check("worker can save their own preferences", !ownPreferences.error, ownPreferences.error?.message);
+  check("worker can update their own preferences", !(await worker.client.from("worker_preferences").upsert({ ...preferences(worker.id), radius_km: 20 }, { onConflict: "user_id" })).error);
+  check("non-worker cannot write worker preferences", denied(await umkmA.client.from("worker_preferences").upsert(preferences(umkmA.id), { onConflict: "user_id" })));
+  check("cannot write another user's worker preferences", denied(await umkmA.client.from("worker_preferences").insert(preferences(umkmB.id))));
+  check("cannot read another user's worker preferences", empty(await umkmA.client.from("worker_preferences").select("user_id").eq("user_id", worker.id)));
+
   // --------------------------------------------- moderation boundaries
   check("admin cannot suspend themselves", denied(await admin.client.rpc("set_user_account_status", { target_user_id: admin.id, requested_status: "suspended" })));
   check("admin can suspend a user", !denied(await admin.client.rpc("set_user_account_status", { target_user_id: umkmB.id, requested_status: "suspended" })));
   check("suspended user is refused by RPCs", denied(await umkmB.client.rpc("get_my_notifications", {})));
   check("suspended user cannot pick a role", denied(await umkmB.client.rpc("set_own_role", { requested_role: "umkm" })));
+  await admin.client.rpc("set_user_account_status", { target_user_id: worker.id, requested_status: "suspended" });
+  await worker.client.from("worker_preferences").upsert({ ...preferences(worker.id), radius_km: 50 }, { onConflict: "user_id" });
+  const { data: suspendedPreferences } = await service.from("worker_preferences").select("radius_km").eq("user_id", worker.id).single();
+  check("suspended worker cannot change preferences", suspendedPreferences.radius_km === 20, `radius_km=${suspendedPreferences.radius_km}`);
+  await admin.client.rpc("set_user_account_status", { target_user_id: worker.id, requested_status: "active" });
 
   // ------------------------------------------ verified WhatsApp number
   await service.from("profiles").update({ phone: "081234567890", whatsapp_verified_at: new Date().toISOString(), verification_level: 1 }).eq("id", umkmA.id);
