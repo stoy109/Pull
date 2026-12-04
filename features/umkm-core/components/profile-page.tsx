@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrivateProfileQrCard } from "@/features/umkm-profile/private-profile-qr-card";
 import {
   ExternalLink,
   ImageIcon,
@@ -114,6 +115,10 @@ export function ProfilePageView({
               </div>
             </div>
           </section>
+
+          {workspace.profile.storefrontEnabled && (
+            <PrivateProfileQrCard businessName={workspace.profile.businessName} publicProfilePath={`/umkm/${workspace.profile.publicSlug}`} />
+          )}
 
           <section className="rounded-[22px] border border-[#dce7e1] bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-extrabold text-[#10231d]">Informasi storefront</h2>
