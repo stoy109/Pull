@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { isEmailEnabled, sendEmail } from "@/lib/notifications/email";
@@ -49,7 +50,10 @@ function authorise(request: Request): "ok" | "denied" | "unconfigured" {
   const secret = process.env.CRON_SECRET;
 
   if (!secret) return "unconfigured";
-  return request.headers.get("authorization") === `Bearer ${secret}` ? "ok" : "denied";
+  // Compare fixed-length digests so response timing reveals nothing about the secret.
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  const received = request.headers.get("authorization") ?? "";
+  return timingSafeEqual(digest(received), digest(`Bearer ${secret}`)) ? "ok" : "denied";
 }
 
 function buildDigest(items: PendingNotification[], displayName: string | null) {
