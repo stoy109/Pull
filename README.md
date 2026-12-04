@@ -332,8 +332,8 @@ npm run build
 
 ### Data access
 
-- Row Level Security is enabled on user-owned tables.
-- Multi-step operations run through security-definer RPCs that re-check the active role and validate input.
+- Row Level Security is enabled on every table in `public`.
+- Multi-step operations run through security-definer RPCs. Each one pins `search_path`, has `EXECUTE` revoked from `public` and `anon`, re-checks the active role, and validates its input. The only RPCs `anon` can call are the public storefront ones: `get_public_umkm_profile`, `record_public_profile_view`, and `record_contact_redirect`.
 - Server Actions and route handlers validate input and return safe error messages.
 - Realtime subscriptions refresh the workspace when pools, applications, offers, orders, or notifications change.
 
@@ -341,6 +341,7 @@ npm run build
 
 - The `kyc-documents` Storage bucket is private.
 - Owners can upload and read their own documents; admins review them through short-lived signed URLs.
+- Uploads are limited to PDF, JPEG, and PNG up to 850 KB. `lib/kyc/document-file.ts` checks each file's leading bytes against its declared type before it is stored.
 - The bucket and its policies are created by the migrations in `supabase/migrations/`.
 
 ### Notifications
@@ -452,7 +453,7 @@ Pull is under active development on `master`. The following gaps apply to the cu
 | stoy109 | [@stoy109](https://github.com/stoy109) |
 | sannmii | [@sannmii](https://github.com/sannmii) |
 
-Contributions are welcome. Open an issue to discuss a change, or submit a pull request with a clear description and the checks above passing.
+Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the branch and commit conventions, the required checks, and the rules for database migrations.
 
 ## Documentation
 
@@ -460,6 +461,8 @@ Contributions are welcome. Open an issue to discuss a change, or submit a pull r
 - [`docs/design-reference/`](docs/design-reference/) — product and design references.
 - [`scripts/qa/README.md`](scripts/qa/README.md) — QA suite requirements and commands.
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting and hardening notes.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — workflow, required checks, and migration rules.
+- [`CHANGELOG.md`](CHANGELOG.md) — notable changes by date.
 - [`.env.example`](.env.example) — environment variable reference.
 
 ## License
