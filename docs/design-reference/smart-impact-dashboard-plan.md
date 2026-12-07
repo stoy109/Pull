@@ -74,7 +74,7 @@ atau mencatat tindakan.
 Sebelum presentasi, siapkan data nyata melalui dashboard masing-masing role:
 
 1. UMKM membuat minimal dua lowongan di `/dashboard/publish`.
-2. Pekerja mengirim minimal satu lamaran di `/worker/apply`.
+2. Pekerja mengirim minimal satu lamaran di `/worker/jobs`.
 3. Supplier membuat minimal satu penawaran di `/supplier`.
 4. Administrator membuka `/admin/impact`, mengganti periode dan kategori.
 5. Administrator menekan **Tindak lanjuti** pada satu item.

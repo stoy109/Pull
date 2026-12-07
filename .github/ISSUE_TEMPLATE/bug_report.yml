@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Pull does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Follow SECURITY.md instead.
+        Never paste passwords, tokens, KYC documents or other personal data.
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options: [UMKM, Pekerja, Supplier, Admin, Not signed in]
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Page
+      description: The path where it happened, for example /worker/jobs.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 140 on Android 15

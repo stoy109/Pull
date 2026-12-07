@@ -2,7 +2,37 @@
 
 Notable changes to Pull. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Pull is deployed continuously from `master` and does not publish versioned releases. Entries are grouped by the date they reached `master`, newest first. Pull request numbers link to [stoy109/Pull](https://github.com/stoy109/Pull/pulls).
+Pull is deployed continuously from `master` and does not publish versioned releases. Entries are grouped by the date they reached `master`, newest first. Pull request numbers link to [Woot-Studio/Pull](https://github.com/Woot-Studio/Pull/pulls).
+
+## 2026-12-07
+
+Remediation of the independent project audit. Migration `202612070001_integrity_privacy_hardening.sql`. Hosted projects that recorded the removed `20260723` migration must run `npx supabase migration repair --status reverted 20260723` before `db push`.
+
+### Security
+- Every page that handles a password or one-time code (sign-in, register, password reset, email and phone verification) now renders per request with the nonce CSP. Only five prerendered pages without input keep `'unsafe-inline'` scripts, and `npm run verify:rendering` fails CI if that split drifts.
+- Sign-in, sign-up, password reset and OTP endpoints are rate limited per client IP. Passwords must be 8 to 72 bytes (set the same minimum in the hosted Supabase Auth settings), and auth errors no longer echo provider messages.
+- Suspended accounts lose direct reads and writes through restrictive RLS policies.
+- The activity log is written only by the database; the client-callable `record_current_activity` RPC and the `/api/worker/activities` route are removed. The legacy `create_job_posting` and `create_supplier_offer` RPCs are dropped.
+- Storefront views and contact clicks count each viewer once per day, never count the owner and stop at a daily cap.
+- Realtime subscriptions are filtered to the signed-in user's rows.
+
+### Added
+- Self-service account deletion from each workspace's settings page.
+- Retention: a daily job deletes old logs, read notifications and decided KYC files (`/api/maintenance/retention`, `KYC_RETENTION_DAYS`).
+- `GET /api/health` and structured server error reports (`ERROR_REPORT_WEBHOOK_URL`).
+- Database integration tests (`npm run test:db`) for RLS, grants, metrics, account deletion and concurrency, run in CI after the e2e suite.
+- A privacy policy and terms of use written for Indonesian law (UU PDP), the MIT license, issue and pull request templates, architecture decision records and a threat model.
+
+### Fixed
+- A worker who withdrew an application can apply to the same job again.
+- Overlapping email digest runs can no longer send the same notification twice.
+- The local Supabase stack starts with the pinned CLI: a malformed migration version (`20260723`) was removed and the config keys were updated.
+- Static pages (`/privacy`, `/terms`, `/showcase`, onboarding) are prerendered again. The root 404 page no longer forces every route to render per request.
+
+### Changed
+- The worker area is served by App Router pages instead of a client-side React Router app; `react-router-dom` is removed.
+- Dead modules (unused UMKM jobs and pools pages, collaboration, activity feed, postal lookup) are removed.
+- The CodeQL action is pinned to a commit SHA.
 
 ## 2026-12-05
 

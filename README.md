@@ -13,8 +13,8 @@
     <a href="SECURITY.md">Security</a>
   </p>
   <p>
-    <a href="https://github.com/stoy109/Pull/actions/workflows/ci.yml"><img src="https://github.com/stoy109/Pull/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status" /></a>
-    <a href="https://github.com/stoy109/Pull/actions/workflows/codeql.yml"><img src="https://github.com/stoy109/Pull/actions/workflows/codeql.yml/badge.svg?branch=master" alt="CodeQL status" /></a>
+    <a href="https://github.com/Woot-Studio/Pull/actions/workflows/ci.yml"><img src="https://github.com/Woot-Studio/Pull/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status" /></a>
+    <a href="https://github.com/Woot-Studio/Pull/actions/workflows/codeql.yml"><img src="https://github.com/Woot-Studio/Pull/actions/workflows/codeql.yml/badge.svg?branch=master" alt="CodeQL status" /></a>
     <img src="https://img.shields.io/badge/Next.js-16-black" alt="Next.js 16" />
     <img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript 5" />
     <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3FCF8E" alt="Supabase" />
@@ -138,8 +138,8 @@ flowchart LR
 
   subgraph Vercel["Vercel"]
     RSC["Server Components and Server Actions"]
-    API["Route handlers: digest, presence, activities, contact"]
-    Cron["Vercel Cron, daily 01:00 UTC"]
+    API["Route handlers: digest, retention, health, presence, contact"]
+    Cron["Vercel Cron: digest 01:00 UTC, retention 02:30 UTC"]
   end
 
   subgraph Supabase["Supabase"]
@@ -189,11 +189,11 @@ flowchart LR
 | PWA | Web App Manifest + custom service worker | Installable shell, static/map caching, offline fallback |
 | Email | Resend HTTP API | Optional daily notification digest |
 | QR | `qrcode` | Public storefront QR card |
-| Motion | GSAP | Route transitions and the sign-in slideshow |
-| Tests | Node test runner, Playwright-driven QA | Unit tests plus real-browser QA suites |
-| CI/CD | GitHub Actions, CodeQL, Dependabot, Vercel | Lint, typegen, typecheck, test, and build gates |
+| Motion | CSS transitions | Route fades and the sign-in slideshow (GSAP was removed in #23) |
+| Tests | Node test runner, Playwright, `pg` | Unit tests, database integration tests and end-to-end tests on an isolated local Supabase stack |
+| CI/CD | GitHub Actions, CodeQL, Dependabot, Vercel | Lint, typecheck, unit tests, build, rendering check, database tests and e2e |
 
-The design system lives in `app/globals.css` and `tailwind.config.ts`. The app loads Lato, Manrope, Bricolage Grotesque, and Geist Mono through `next/font` and exposes them as CSS variables. Semantic surface, text, border, and status tokens are available for new components alongside the brand palette.
+The design system lives in `app/globals.css` and `tailwind.config.ts`. The app loads Lato, Manrope, Bricolage Grotesque, and Geist Mono through `next/font` and exposes them as CSS variables. Semantic surface, text, border, and status tokens are defined alongside the brand palette. New components should use them; many existing components still use literal Tailwind colours and are being migrated gradually.
 
 ## Repository structure
 
@@ -202,16 +202,18 @@ app/
   (auth)/          Sign-in, registration, verification, password reset
   (protected)/     Role workspaces: /admin, /dashboard, /supplier, /worker
   (public)/        Showcase, onboarding, public storefront, legal pages
-  api/             Digest, presence, worker activity, and contact routes
+  api/             Digest and retention cron jobs, health check, presence
 components/        Shared UI, route transitions, PWA registration
-features/          Domain modules: pools, jobs, supplier, worker, admin, profile
-lib/               Auth and roles, Supabase clients, notifications, impact, activity
+features/          Domain modules: UMKM, supplier, worker, admin, account, onboarding, auth
+lib/               Auth and roles, Supabase clients, security, realtime, observability, KYC
 public/            Brand assets, illustrations, service worker
 scripts/           Demo provisioning, verification, and QA suites
-supabase/          SQL migrations and local Supabase configuration
+supabase/          SQL migrations, local Supabase configuration, database tests
+e2e/               Playwright suite and its isolated Supabase project
 docs/              Setup notes, design references, README assets
 proxy.ts           Supabase session refresh for matched routes
-vercel.json        Cron schedule
+instrumentation.ts Server error reporting
+vercel.json        Cron schedules
 ```
 
 ## Getting started
@@ -225,7 +227,7 @@ vercel.json        Cron schedule
 ### 1. Install
 
 ```bash
-git clone https://github.com/stoy109/Pull.git
+git clone https://github.com/Woot-Studio/Pull.git
 cd Pull
 npm ci
 ```
@@ -315,8 +317,11 @@ npm run build
 | `NEXT_PUBLIC_PHONE_VERIFICATION_ENABLED` | Browser | Optional | Set to `true` only after an SMS provider is configured in Supabase. |
 | `RESEND_API_KEY` | Server | Optional | Enables the email digest. |
 | `EMAIL_FROM` | Server | Optional | Sender address for the digest. |
-| `CRON_SECRET` | Server | Optional | Bearer secret required by `/api/notifications/digest`. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server | Optional | Cross-user reads for the digest. Never expose it to the browser or prefix it with `NEXT_PUBLIC_`. |
+| `CRON_SECRET` | Server | Recommended | Bearer secret required by the cron endpoints (`/api/notifications/digest`, `/api/maintenance/retention`). Without it both return 503. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server | Recommended | Used server-side only by the digest, the retention job (KYC file deletion) and account deletion (banning an anonymised account). Never expose it to the browser or prefix it with `NEXT_PUBLIC_`. |
+| `VIEWER_HASH_SECRET` | Server | Recommended | Secret for the keyed hashes that deduplicate storefront metrics and key the sign-in rate limit. Falls back to `CRON_SECRET`; set a dedicated random value in production. |
+| `KYC_RETENTION_DAYS` | Server | Optional | Days after an admin decision before KYC files are deleted (default 90, minimum 30). |
+| `ERROR_REPORT_WEBHOOK_URL` | Server | Optional | HTTPS endpoint that receives server error reports as JSON (no query strings or headers). Errors are always logged to stdout. |
 | `UMKM_EMAIL`, `WORKER_EMAIL`, `SUPPLIER_EMAIL` | Local scripts | Optional | Custom demo accounts for the verification scripts; copy them to `.env.roles.local`. |
 | `UMKM_PASSWORD`, `WORKER_PASSWORD`, `SUPPLIER_PASSWORD` | Local scripts | Optional | Passwords for the custom demo accounts above. |
 
@@ -332,9 +337,12 @@ npm run build
 ### Data access
 
 - Row Level Security is enabled on every table in `public`.
-- Multi-step operations run through security-definer RPCs. Each one pins `search_path`, has `EXECUTE` revoked from `public` and `anon`, re-checks the active role, and validates its input. The only RPCs `anon` can call are the public storefront ones: `get_public_umkm_profile`, `record_public_profile_view`, and `record_contact_redirect`.
+- Suspended accounts lose read and write access through restrictive RLS policies, not only through the RPCs, so a session that is still valid cannot keep reading data.
+- Multi-step operations run through security-definer RPCs. Each one pins `search_path`, has `EXECUTE` revoked from `public` and `anon`, re-checks the active role, and validates its input. The only RPCs `anon` can call are the public storefront ones (`get_public_umkm_profile`, `record_public_profile_view`, `record_contact_redirect`) and `consume_rate_limit`. `supabase/tests/db/` checks all of this against a real database in CI.
+- The activity log is written only by the database (triggers and RPCs). Clients cannot insert audit events.
+- Storefront views and contact clicks count each viewer once per day, never count the owner, and stop at a daily cap, so the metrics cannot be inflated by a script.
 - Server Actions and route handlers validate input and return safe error messages.
-- Realtime subscriptions refresh the workspace when pools, applications, offers, orders, or notifications change.
+- Realtime subscriptions are filtered to the signed-in user's own rows for each role and route (`lib/realtime/subscriptions.ts`), so a write by one tenant no longer refreshes every open dashboard.
 
 ### KYC documents
 
@@ -348,8 +356,8 @@ npm run build
 ### Notifications
 
 - Database triggers create in-app notifications for applications, pool events, new jobs, and supplier demand.
-- `components/realtime-refresh.tsx` subscribes to the relevant tables and refreshes the current route.
-- `/api/notifications/digest` sends one digest per user per run when Resend is configured. `emailed_at` is stamped only after the provider accepts the message, so a failure leaves rows queued.
+- `components/realtime-refresh.tsx` subscribes to the signed-in user's rows and refreshes the current route.
+- `/api/notifications/digest` sends one digest per user per run when Resend is configured. Rows are claimed with `FOR UPDATE SKIP LOCKED` and a 15-minute lease, so overlapping runs cannot mail the same notification twice. `emailed_at` is stamped only after the provider accepts the message; failed sends release their claim and are retried.
 - The digest fails closed: no `CRON_SECRET` returns 503, a wrong secret returns 401, and no email provider leaves notifications queued.
 
 ### Security headers
@@ -358,10 +366,28 @@ npm run build
 
 An enforced Content-Security-Policy is built by `lib/security/content-security-policy.ts` in two variants:
 
-- **Nonce policy** for routes rendered per request (`/admin`, `/dashboard`, `/supplier`, `/worker`, `/umkm/[slug]`, `/verify-phone`, `/auth/redirect`, and the dynamic onboarding steps). `proxy.ts` generates a fresh nonce per request; Next.js stamps it on its scripts, and `'strict-dynamic'` lets them load the rest of the bundle. `'unsafe-inline'` scripts are not allowed there.
-- **Static policy** for prerendered pages (sign-in, register, legal pages, `/showcase`), sent from `next.config.ts`. These pages are built once and cannot carry a nonce, so they keep `'unsafe-inline'` for scripts.
+- **Nonce policy** for routes rendered per request: the signed-in areas (`/admin`, `/dashboard`, `/supplier`, `/worker`), `/umkm/[slug]`, every page that handles credentials or codes (sign-in at `/`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/verify-reset`, `/verify-phone`), `/auth/redirect` and the dynamic onboarding steps. `proxy.ts` generates a fresh nonce per request; Next.js stamps it on its scripts, and `'strict-dynamic'` lets them load the rest of the bundle. `'unsafe-inline'` scripts are not allowed there.
+- **Static policy** for the prerendered pages that take no input (`/privacy`, `/terms`, `/showcase`, `/onboarding`, `/onboarding/pilih-peran`), sent from `next.config.ts`. These pages are built once and cannot carry a nonce, so they keep `'unsafe-inline'` for scripts.
 
-Both allow styles inline (React `style` attributes), images from HTTPS hosts (owner-supplied logos and product photos), fonts and scripts from the app origin only, and network requests only to the app, the configured Supabase project (REST, Auth, Storage, Realtime) and OpenStreetMap tiles. Framing, plugins, `<base>` and off-site form targets are blocked. If you add a route under a nonce prefix, check that the build lists it as dynamic (ƒ).
+`npm run verify:rendering` runs after every CI build and fails if a page under the nonce policy was prerendered, or if one of the static pages stopped being prerendered.
+
+Both allow styles inline (React `style` attributes), images from HTTPS hosts (owner-supplied logos and product photos), fonts and scripts from the app origin only, and network requests only to the app, the configured Supabase project (REST, Auth, Storage, Realtime) and OpenStreetMap tiles. Framing, plugins, `<base>` and off-site form targets are blocked. If you add a route, add it to the matching list in `lib/security/content-security-policy.ts`; the rendering check catches mismatches.
+
+### Abuse protection
+
+Sign-in, sign-up, password reset, OTP verification and OTP resend are rate limited per client IP (`lib/security/rate-limit.ts`). The IP is hashed with `VIEWER_HASH_SECRET` before it reaches the database, and the limiter fails open if the database is unavailable, so an outage never locks everyone out. Supabase Auth applies its own limits on top.
+
+### Privacy, retention and account deletion
+
+- A daily job (`/api/maintenance/retention`, Vercel Cron 02:30 UTC, plus the `purge-expired-records-daily` pg_cron job) deletes activity logs and contact logs after 400 days, read notifications after 180 days and engagement records after 30 days.
+- KYC files are deleted from Storage `KYC_RETENTION_DAYS` after the admin decision; the submission row keeps the decision and records when the file was removed.
+- Users can delete their account from the settings page of each workspace. Their KYC documents are removed first. Accounts without order or payment history are deleted from Supabase Auth, which removes everything they own. Accounts that counterparties still depend on are anonymised, suspended and banned instead. Admins and users with open orders, accepted jobs or open pools are asked to finish those first.
+- The [privacy policy](app/(public)/privacy/page.tsx) describes what is collected and why. It has not yet been reviewed by a lawyer.
+
+### Monitoring
+
+- `GET /api/health` returns 200 when Supabase Auth is reachable and 503 otherwise, with the deployed commit. Point an uptime monitor at it.
+- `instrumentation.ts` logs every server error as one JSON line (route, digest, message; no query strings, headers or bodies) and forwards it to `ERROR_REPORT_WEBHOOK_URL` when set.
 
 ### Reporting a vulnerability
 
@@ -378,8 +404,11 @@ Follow [`SECURITY.md`](SECURITY.md): email [halo@pull.id](mailto:halo@pull.id) w
 | `npm run typecheck` | TypeScript with `tsc --noEmit`. |
 | `npm test` | Node test runner unit tests. |
 | `npm run build` | Production build. |
+| `npm run verify:rendering` | After a build: checks which pages are prerendered against the CSP route lists. |
+| `npm run e2e:start`, `npm run e2e` | Start the isolated local Supabase stack (Docker) and run the Playwright suite. See [`e2e/README.md`](e2e/README.md). |
+| `npm run test:db` | Database integration tests against the same local stack: RLS, grants, metrics, account deletion and concurrent pool joins, job acceptances and digest claims. |
 
-Run all five before opening a pull request; CI runs the same sequence on Node 24.
+Run the first five before opening a pull request; CI runs all of them on Node 24.
 
 ### Verification scripts
 
@@ -422,7 +451,7 @@ See [`scripts/qa/README.md`](scripts/qa/README.md) for requirements, environment
 
 | Workflow | Trigger | What it runs |
 | --- | --- | --- |
-| **CI** | Pull requests and pushes to `master` | `npm ci`, lint, typegen, typecheck, test, and build on Node 24. |
+| **CI** | Pull requests and pushes to `master` | `checks`: lint, typecheck, unit tests, build and the rendering check. `e2e`: the Playwright suite and the database tests on a fresh local Supabase stack. Both are required before merging to `master`. |
 | **CodeQL** | Pull requests, pushes to `master`, and a weekly schedule | JavaScript/TypeScript security analysis. |
 | **Dependabot** | Weekly | npm updates (grouped by dependency type) and GitHub Actions updates. |
 
@@ -439,13 +468,17 @@ Pull is deployed on Vercel at [https://pull-phi.vercel.app/](https://pull-phi.ve
    npx supabase db push
    ```
 
-4. Configure the daily digest if email is enabled:
+4. Set `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` and `VIEWER_HASH_SECRET`. `vercel.json` schedules the retention job at `02:30 UTC`; Vercel sends `Authorization: Bearer <CRON_SECRET>` to it.
+5. Configure the daily digest if email is enabled:
    - `vercel.json` schedules `/api/notifications/digest` at `01:00 UTC` every day.
    - Set `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `EMAIL_FROM`.
    - Vercel sends `Authorization: Bearer <CRON_SECRET>` to the endpoint.
-5. Deploy. Preview deployments receive the same security headers from `next.config.ts`.
+6. Deploy. Preview deployments receive the same security headers from `next.config.ts`.
+7. Add an uptime monitor for `/api/health`.
 
-The regular application routes do not need a service-role key; only the digest route uses one, server-side.
+The regular application routes do not need a service-role key; only the cron routes and the account-deletion fallback use it, server-side.
+
+> **Migration history note.** An earlier migration file, `20260723_activity_logs.sql`, had a malformed version and duplicated objects that `202607230003_activity_monitoring.sql` creates. It was removed. A hosted project that already recorded version `20260723` needs `npx supabase migration repair --status reverted 20260723` once before the next `db push`.
 
 ## Status and limitations
 
@@ -457,7 +490,10 @@ Pull is under active development on `master`. The following gaps apply to the cu
 | Email digest | Dormant unless `RESEND_API_KEY` and `EMAIL_FROM` are set. In-app notifications are unaffected. |
 | Web Push | Not implemented. Notifications are in-app, realtime, and optionally emailed. |
 | Phone verification | Hidden unless `NEXT_PUBLIC_PHONE_VERIFICATION_ENABLED=true` and an SMS provider is configured in Supabase. |
-| Content-Security-Policy | Enforced. Nonce-based on per-request routes, `'unsafe-inline'` scripts only on prerendered pages. Validated in Chrome across sign-up, onboarding, every role dashboard, maps (with and without the service worker), Realtime, KYC review and sign-out. |
+| Content-Security-Policy | Enforced. Nonce-based on every page that renders per request, including all credential pages; `'unsafe-inline'` scripts only on the five prerendered pages without input. Exercised by the e2e suite. |
+| Error monitoring | Structured logs plus an optional webhook. No hosted error tracker (Sentry or similar) is configured. |
+| Admin MFA | TOTP is enabled in Supabase Auth, but the admin workspace does not yet require it. |
+| Legal documents | The privacy policy and terms are written for Indonesian law (UU PDP) but have not been reviewed by a lawyer. |
 
 ## Contributors
 
@@ -466,6 +502,11 @@ Pull is under active development on `master`. The following gaps apply to the cu
 | Matthew Pangemanan | [@DaxnGo](https://github.com/DaxnGo) |
 | stoy109 | [@stoy109](https://github.com/stoy109) |
 | sannmii | [@sannmii](https://github.com/sannmii) |
+| dyp | (commits not linked to a GitHub account) |
+
+### AI assistance
+
+Parts of this codebase, its tests and its documentation were written with AI coding assistants (Claude Code and Codex) and reviewed by the maintainers. Many of those commits carry a `Co-Authored-By` trailer naming the assistant.
 
 Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the branch and commit conventions, the required checks, and the rules for database migrations.
 
@@ -477,8 +518,11 @@ Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the branc
 - [`SECURITY.md`](SECURITY.md) — vulnerability reporting and hardening notes.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — workflow, required checks, and migration rules.
 - [`CHANGELOG.md`](CHANGELOG.md) — notable changes by date.
+- [`docs/adr/`](docs/adr/) — architecture decision records.
+- [`docs/threat-model.md`](docs/threat-model.md) — assets, trust boundaries, threats and their mitigations.
+- [`e2e/README.md`](e2e/README.md) — running the end-to-end and database tests.
 - [`.env.example`](.env.example) — environment variable reference.
 
 ## License
 
-No license is specified for this repository. Add a `LICENSE` file before redistributing or reusing the code.
+Released under the [MIT License](LICENSE).
