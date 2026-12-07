@@ -27,6 +27,7 @@ enabled = false
 [auth]
 site_url = "http://127.0.0.1:3417"
 additional_redirect_urls = ["http://127.0.0.1:3417/auth/confirm**"]
+minimum_password_length = 8
 
 [auth.rate_limit]
 sign_in_sign_ups = 500
@@ -42,3 +43,7 @@ content_path = "./supabase/templates/otp.html"
 [auth.email.template.recovery]
 subject = "Pull test recovery"
 content_path = "./supabase/templates/otp.html"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
