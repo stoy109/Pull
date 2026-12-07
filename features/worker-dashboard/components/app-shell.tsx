@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
   Bell,
   BriefcaseBusiness,
@@ -17,9 +19,80 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { Brand } from './UI'
+import type { WorkerWorkspace } from '@/features/worker-core/types'
 
-const primaryNavigation = [
+const BASE = '/worker'
+
+type IconType = ComponentType<{ size?: number; className?: string }>
+type NavItem = { label: string; description?: string; path: string; icon: IconType; count?: 'applications' | 'notifications' }
+
+/** Path inside the worker area ("/jobs" for "/worker/jobs"). */
+function useWorkerPath() {
+  const pathname = usePathname() ?? BASE
+  return pathname.startsWith(BASE) ? pathname.slice(BASE.length) || '/' : pathname
+}
+
+function isActivePath(current: string, path: string) {
+  return current === path || current.startsWith(`${path}/`)
+}
+
+/** next/link with react-router's NavLink API, scoped to /worker. */
+function NavLink({
+  to,
+  className,
+  onClick,
+  children,
+  'aria-label': ariaLabel,
+}: {
+  to: string
+  className: string | ((state: { isActive: boolean }) => string)
+  onClick?: () => void
+  children: ReactNode
+  'aria-label'?: string
+}) {
+  const isActive = isActivePath(useWorkerPath(), to)
+  return (
+    <Link
+      href={`${BASE}${to}`}
+      onClick={onClick}
+      aria-label={ariaLabel}
+      aria-current={isActive ? 'page' : undefined}
+      className={typeof className === 'function' ? className({ isActive }) : className}
+    >
+      {children}
+    </Link>
+  )
+}
+
+function Brand({ inverse = false }: { inverse?: boolean }) {
+  if (inverse) {
+    return (
+      <Link href={`${BASE}/dashboard`} className="flex items-center gap-3" aria-label="Pull dashboard">
+        <Image src="/Logo(Pull).svg" alt="Pull" width={40} height={40} className="h-10 w-10 shrink-0 rounded-lg" priority />
+        <span className="text-2xl font-extrabold tracking-normal text-white">Pull</span>
+      </Link>
+    )
+  }
+
+  return (
+    <Link href={`${BASE}/dashboard`} className="flex items-center gap-2.5" aria-label="Pull dashboard">
+      <span
+        className="h-10 w-[52px] shrink-0 bg-[#08783f]"
+        style={{
+          WebkitMask: 'url("/pull-icon.svg") center / contain no-repeat',
+          mask: 'url("/pull-icon.svg") center / contain no-repeat',
+        }}
+        aria-hidden="true"
+      />
+      <div>
+        <p className="font-display text-[22px] font-bold leading-none tracking-[-0.04em] text-[#08783f]">Pull</p>
+        <p className="mt-1 text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#08783f]">Worker space</p>
+      </div>
+    </Link>
+  )
+}
+
+const primaryNavigation: NavItem[] = [
   { label: 'Dashboard', description: 'Ringkasan akun pekerja', path: '/dashboard', icon: Home },
   { label: 'Papan Loker', description: 'Cari lowongan nyata', path: '/jobs', icon: BriefcaseBusiness },
   { label: 'Lamaran Saya', description: 'Status dan konfirmasi kerja', path: '/applications', icon: ClipboardList, count: 'applications' },
@@ -28,18 +101,19 @@ const primaryNavigation = [
   { label: 'Notifikasi', description: 'Pembaruan transaksi', path: '/notifications', icon: Bell, count: 'notifications' },
 ]
 
-const secondaryNavigation = [
+const secondaryNavigation: NavItem[] = [
   { label: 'Bantuan', description: 'Panduan dan pusat bantuan', path: '/help', icon: CircleHelp },
   { label: 'Pengaturan', description: 'Preferensi dan keamanan akun', path: '/settings', icon: Settings },
 ]
 
-function countFor(item, workspace) {
+function countFor(item: NavItem | undefined, workspace: WorkerWorkspace) {
+  if (!item) return 0
   if (item.count === 'applications') return workspace.applications.length
   if (item.count === 'notifications') return workspace.notifications.filter((notification) => !notification.readAt).length
   return 0
 }
 
-function NavigationLink({ item, workspace, onNavigate }) {
+function NavigationLink({ item, workspace, onNavigate }: { item: NavItem; workspace: WorkerWorkspace; onNavigate?: () => void }) {
   const Icon = item.icon
   const count = countFor(item, workspace)
   return (
@@ -51,7 +125,7 @@ function NavigationLink({ item, workspace, onNavigate }) {
   )
 }
 
-function Sidebar({ workspace, onNavigate }) {
+function Sidebar({ workspace, onNavigate }: { workspace: WorkerWorkspace; onNavigate?: () => void }) {
   return (
     <div className="worker-sidebar-nav flex h-full flex-col px-5 py-8">
       <div className="px-2"><Brand inverse /></div>
@@ -65,9 +139,9 @@ function Sidebar({ workspace, onNavigate }) {
   )
 }
 
-function Topbar({ workspace, onOpenMenu }) {
-  const location = useLocation()
-  const current = [...primaryNavigation, ...secondaryNavigation].find((item) => location.pathname.startsWith(item.path)) || primaryNavigation[0]
+function Topbar({ workspace, onOpenMenu }: { workspace: WorkerWorkspace; onOpenMenu: () => void }) {
+  const pathname = useWorkerPath()
+  const current = [...primaryNavigation, ...secondaryNavigation].find((item) => isActivePath(pathname, item.path)) || primaryNavigation[0]
   const profile = workspace.profile
   const unread = countFor(primaryNavigation.at(-1), workspace)
   const initials = (profile?.displayName || 'Pekerja Pull').split(/\s+/).map((word) => word[0]).slice(0, 2).join('').toUpperCase()
@@ -96,30 +170,30 @@ function Topbar({ workspace, onOpenMenu }) {
   )
 }
 
-function MobileBottomNav({ workspace, onOpenMore }) {
-  const location = useLocation()
+function MobileBottomNav({ workspace, onOpenMore }: { workspace: WorkerWorkspace; onOpenMore: () => void }) {
+  const pathname = useWorkerPath()
   const unread = countFor(primaryNavigation.at(-1), workspace)
-  const items = [
+  const items: { label: string; path?: string; icon: IconType; center?: boolean; count?: number }[] = [
     { label: 'Dashboard', path: '/dashboard', icon: Home },
     { label: 'Loker', path: '/jobs', icon: Search },
     { label: 'Menu', icon: Grid2X2, center: true },
     { label: 'Lamaran', path: '/applications', icon: ClipboardList, count: workspace.applications.length },
     { label: 'Notifikasi', path: '/notifications', icon: Bell, count: unread },
   ]
-  const moreActive = ['/profile', '/trust', '/help', '/settings'].some((path) => location.pathname.startsWith(path))
+  const moreActive = ['/profile', '/trust', '/help', '/settings'].some((path) => isActivePath(pathname, path))
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 grid h-[72px] grid-cols-5 border-t border-pull-100 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_30px_rgba(12,38,28,.07)] backdrop-blur-xl md:hidden" aria-label="Navigasi mobile">
       {items.map((item) => {
         const Icon = item.icon
         if (item.center) return <button key={item.label} type="button" onClick={onOpenMore} className={`relative flex flex-col items-center justify-end pb-1.5 text-[8px] font-extrabold ${moreActive ? 'text-[#08783f]' : 'text-pull-500'}`}><span className="absolute bottom-7 grid size-14 place-items-center rounded-full bg-[#08783f] text-white shadow-[0_8px_20px_rgba(8,120,63,.3)] ring-[6px] ring-[#f6f8f5]"><Icon size={24} /></span><span>Menu</span></button>
-        return <NavLink key={item.path} to={item.path} className={({ isActive }) => `relative flex flex-col items-center justify-center gap-1 text-[8px] font-extrabold ${isActive ? 'text-[#08783f]' : 'text-pull-400'}`}><span className="relative"><Icon size={18} />{item.count > 0 ? <span className="absolute -right-2.5 -top-2 grid min-w-4 place-items-center rounded-full bg-[#df754b] px-1 text-[7px] leading-4 text-white">{item.count > 99 ? '99+' : item.count}</span> : null}</span><span>{item.label}</span></NavLink>
+        return <NavLink key={item.path} to={item.path ?? '/dashboard'} className={({ isActive }) => `relative flex flex-col items-center justify-center gap-1 text-[8px] font-extrabold ${isActive ? 'text-[#08783f]' : 'text-pull-400'}`}><span className="relative"><Icon size={18} />{item.count && item.count > 0 ? <span className="absolute -right-2.5 -top-2 grid min-w-4 place-items-center rounded-full bg-[#df754b] px-1 text-[7px] leading-4 text-white">{item.count > 99 ? '99+' : item.count}</span> : null}</span><span>{item.label}</span></NavLink>
       })}
     </nav>
   )
 }
 
-function MobileMoreSheet({ workspace, onClose }) {
+function MobileMoreSheet({ workspace, onClose }: { workspace: WorkerWorkspace; onClose: () => void }) {
   const profile = workspace.profile
   return (
     <div className="fixed inset-0 z-50 md:hidden">
@@ -143,14 +217,14 @@ function MobileMoreSheet({ workspace, onClose }) {
   )
 }
 
-export default function AppShell({ workspace }) {
-  const location = useLocation()
+export function WorkerAppShell({ workspace, children }: { workspace: WorkerWorkspace; children: ReactNode }) {
+  const pathname = usePathname()
   const [tabletOpen, setTabletOpen] = useState(false)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
-  }, [location.pathname])
+  }, [pathname])
 
   return (
     <div className="worker-dashboard min-h-screen bg-[#f6f8f5] text-pull-950">
@@ -159,7 +233,7 @@ export default function AppShell({ workspace }) {
       {mobileMoreOpen ? <MobileMoreSheet workspace={workspace} onClose={() => setMobileMoreOpen(false)} /> : null}
       <div className="lg:pl-56">
         <Topbar workspace={workspace} onOpenMenu={() => setTabletOpen(true)} />
-        <main className="mx-auto max-w-[1540px] px-4 pb-28 pt-5 sm:px-6 sm:pb-16 sm:pt-7 xl:px-8"><Outlet /></main>
+        <main className="mx-auto max-w-[1540px] px-4 pb-28 pt-5 sm:px-6 sm:pb-16 sm:pt-7 xl:px-8">{children}</main>
       </div>
       <MobileBottomNav workspace={workspace} onOpenMore={() => setMobileMoreOpen(true)} />
     </div>

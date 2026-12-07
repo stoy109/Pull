@@ -230,7 +230,6 @@ const JOB_REVALIDATIONS = [
   "/dashboard/jobs",
   "/dashboard",
   "/dashboard/activity",
-  "/worker/apply",
   ["/worker", "layout"],
   "/admin",
 ] as const;

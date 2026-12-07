@@ -64,9 +64,12 @@ test("job publication, worker application, recruitment, mutual completion and ve
   }
   await page.locator('button[value=published]').click();
   await expect(page).toHaveURL(/success=job-created/);
-  await worker.page.goto("/worker/apply");
-  await worker.page.locator("form").filter({ hasText: title }).getByRole("button", { name: "Kirim lamaran" }).click();
-  await expect(worker.page.getByText("Lamaran berhasil dikirim.")).toBeVisible();
+  await worker.page.goto("/worker/jobs");
+  const listing = worker.page.locator("article").filter({ has: worker.page.getByRole("heading", { name: title, exact: true }) });
+  await listing.locator("summary").filter({ hasText: "Lamar lowongan" }).click();
+  await listing.locator("[name=message]").fill("Saya siap mengerjakan pekerjaan ini.");
+  await listing.getByRole("button", { name: /Simpan lamaran/ }).click();
+  await expect(worker.page).toHaveURL(/\/worker\/applications\?notice=application-sent/);
   await page.goto("/dashboard/jobs");
   await page.getByRole("button", { name: "Terima", exact: true }).click();
   await expect(page).toHaveURL(/success=application-accepted/);

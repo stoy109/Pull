@@ -108,7 +108,7 @@ const waitForRefresh = async (refreshes, ms = 12000) => {
   ))[0].id;
 
   const owner = await session("qa.umkm@pull-qa.test", "/dashboard/jobs");
-  const worker = await session("qa.pekerja@pull-qa.test", "/worker/apply");
+  const worker = await session("qa.pekerja@pull-qa.test", "/worker/jobs");
 
   await sql(
     `insert into public.job_applications (job_id, worker_id, message, status)

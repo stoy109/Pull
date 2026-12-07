@@ -65,18 +65,8 @@ const realJob = (await sql(`select id, owner_id, title from public.job_postings 
 const realProfile = (await sql(`select id, display_name from public.profiles where id <> all($1::uuid[]) limit 1`, [Object.values(sessions).map((s) => s.id)]))[0];
 
 // ============================================================
-// A. /api/worker/activities — role gate
+// A. /api/presence — session gate
 // ============================================================
-const unauthGet = await api("/api/worker/activities");
-record("API", "GET activities tanpa login", unauthGet.status === 401, `${unauthGet.status} ${JSON.stringify(unauthGet.body)}`);
-
-const badPost = await api("/api/worker/activities", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ nope: true }),
-});
-record("API", "POST activities body invalid", badPost.status === 401 || badPost.status === 400, `${badPost.status} ${JSON.stringify(badPost.body)}`);
-
 const presenceAnon = await api("/api/presence", { method: "POST" });
 record("API", "POST presence tanpa login", presenceAnon.status === 401, `${presenceAnon.status} ${JSON.stringify(presenceAnon.body)}`);
 
@@ -97,28 +87,12 @@ record("API", "POST presence tanpa login", presenceAnon.status === 401, `${prese
     await page.click('button[type="submit"]');
     await page.waitForURL((u) => !["/", "/auth/redirect"].includes(u.pathname), { timeout: 45000 });
 
-    const outcome = await page.evaluate(async (isWorker) => {
-      const get = await fetch("/api/worker/activities", { cache: "no-store" });
+    const outcome = await page.evaluate(async () => {
       const presence = await fetch("/api/presence", { method: "POST" });
-      // Only non-workers probe POST: for a real worker it would create data.
-      let post = null;
-      if (!isWorker) {
-        const response = await fetch("/api/worker/activities", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jobReference: "x", jobTitle: "x", employerName: "x" }),
-        });
-        post = response.status;
-      }
-      return { get: get.status, presence: presence.status, post };
-    }, role === "pekerja");
+      return { presence: presence.status };
+    });
 
-    const expected = role === "pekerja";
-    const pass = expected
-      ? outcome.get === 200 && outcome.presence === 200
-      : outcome.get === 403 && outcome.post === 403;
-    record("API", `activities sebagai ${role}`, pass,
-      `GET=${outcome.get}${outcome.post === null ? "" : ` POST=${outcome.post}`} presence=${outcome.presence} (harap ${expected ? "200" : "403"})`);
+    record("API", `presence sebagai ${role}`, outcome.presence === 200, `presence=${outcome.presence} (harap 200)`);
     await context.close();
   }
   await browser.close();

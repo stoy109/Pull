@@ -4,7 +4,7 @@ import { api, site } from "./local.mjs";
 
 const workspaceRoutes: Record<Role, string[]> = {
   umkm: ["/dashboard", "/dashboard/pools", "/dashboard/jobs", "/dashboard/publish", "/dashboard/profile", "/dashboard/trust", "/dashboard/activity", "/dashboard/settings", "/dashboard/notifications"],
-  pekerja: ["/worker/dashboard", "/worker/jobs", "/worker/applications", "/worker/profile", "/worker/trust", "/worker/notifications", "/worker/settings", "/worker/apply"],
+  pekerja: ["/worker/dashboard", "/worker/jobs", "/worker/applications", "/worker/profile", "/worker/trust", "/worker/notifications", "/worker/settings"],
   supplier: ["/supplier", ...["products", "demands", "offers", "transactions", "finance", "insights", "store", "profile", "settings", "notifications"].map(path => "/supplier/" + path)],
   admin: ["/admin", ...["users", "kyc", "metrics", "impact", "activity"].map(path => "/admin/" + path)],
 };

@@ -312,7 +312,6 @@ npm run build
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server | Yes | Publishable/anon key used by the SSR clients. |
 | `NEXT_PUBLIC_SITE_URL` | Server | Recommended | Origin for auth email links; avoids trusting the incoming Host header. |
 | `SUPABASE_ACCESS_TOKEN` | CLI | CLI only | Supabase CLI authentication. |
-| `POSTAL_LOOKUP_API_URL` | Server | Optional | Upstream service for `/api/location/lookup-postal-code`; defaults to `http://127.0.0.1:8000`. |
 | `NEXT_PUBLIC_PHONE_VERIFICATION_ENABLED` | Browser | Optional | Set to `true` only after an SMS provider is configured in Supabase. |
 | `RESEND_API_KEY` | Server | Optional | Enables the email digest. |
 | `EMAIL_FROM` | Server | Optional | Sender address for the digest. |

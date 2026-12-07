@@ -1,3 +1,5 @@
+"use client";
+
 import { useTransition } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";

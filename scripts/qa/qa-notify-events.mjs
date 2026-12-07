@@ -90,18 +90,19 @@ async function session(email) {
 // ============================================================
 {
   const { context, page } = await session("qa.pekerja@pull-qa.test");
-  await page.goto(`${BASE}/worker/apply`, { waitUntil: "networkidle", timeout: 60000 });
-  const card = page.locator("form", { hasText: JOB_TITLE }).first();
+  await page.goto(`${BASE}/worker/jobs`, { waitUntil: "networkidle", timeout: 60000 });
+  const card = page.locator("article", { hasText: JOB_TITLE }).first();
   if (!(await card.count())) {
-    record("pekerja melamar (prasyarat)", false, "lowongan tidak tampil di /worker/apply");
+    record("pekerja melamar (prasyarat)", false, "lowongan tidak tampil di /worker/jobs");
   } else {
-    const message = card.locator('textarea[name="message"], input[name="message"]').first();
-    if (await message.count()) await message.fill("Saya siap mulai besok.");
+    await card.locator("summary", { hasText: "Lamar lowongan" }).click();
+    await card.locator('textarea[name="message"]').fill("Saya siap mulai besok.");
     await Promise.all([
-      page.waitForURL(/success=|error=/, { timeout: 45000 }).catch(() => {}),
-      card.locator('button:has-text("Kirim lamaran")').first().click(),
+      page.waitForURL(/notice=/, { timeout: 45000 }).catch(() => {}),
+      card.locator('button:has-text("Simpan lamaran")').first().click(),
     ]);
-    record("pekerja melamar (prasyarat)", new URL(page.url()).searchParams.get("success") === "1", `success=${new URL(page.url()).searchParams.get("success") ?? "-"}`);
+    const notice = new URL(page.url()).searchParams.get("notice");
+    record("pekerja melamar (prasyarat)", notice === "application-sent" || page.url().includes("/contact/umkm/"), `notice=${notice ?? "-"}`);
   }
   await context.close();
 }

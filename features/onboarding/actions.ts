@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { logActivity } from "@/lib/activity/log-activity";
 import { dashboardPathForRole, parseOnboardingRole, type OnboardingRole } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -162,28 +161,7 @@ export async function completeOnboardingAction(formData: FormData): Promise<neve
   });
   if (metadataError) redirect(`/onboarding/berhasil?role=${role}&error=save`);
 
-  await Promise.all([
-    logActivity({
-      userId: user.id,
-      role,
-      action: "role.set",
-      entityType: "user",
-      entityId: user.id,
-      metadata: { selected_role: role, detail: `Peran akun diatur sebagai ${role}.` },
-    }),
-    logActivity({
-      userId: user.id,
-      role,
-      action: "profile.update",
-      entityType: "profile",
-      entityId: user.id,
-      metadata: {
-        display_name: profile.displayName,
-        business_name: profile.businessName,
-        detail: "Profil onboarding berhasil disimpan.",
-      },
-    }),
-  ]);
+  // set_own_role writes the role.changed audit entry in the same transaction.
 
   redirect(dashboardPathForRole(role));
 }
