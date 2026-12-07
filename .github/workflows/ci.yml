@@ -43,5 +43,8 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run e2e:start
       - run: npm run e2e
+      # After e2e, so the fixtures these tests create never appear in e2e pages.
+      - if: ${{ !cancelled() }}
+        run: npm run test:db
       - if: always()
         run: npx --no-install supabase stop --workdir e2e --no-backup
