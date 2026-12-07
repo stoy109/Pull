@@ -60,7 +60,7 @@ test("job publication, worker application, recruitment, mutual completion and ve
   const page = owner.page;
   await page.goto("/dashboard/publish");
   for (const [name, value] of Object.entries({ title, category: "Logistik", district: "QA district", wageAmount: "100000", durationDays: "1", startDate: day, endDate: day, quota: "1", hoursPerDay: "4", description: "Pack synthetic test products." })) {
-    await page.locator(`[name=${name}]`).fill(value);
+    await page.locator(`form [name=${name}]`).fill(value);
   }
   await page.locator('button[value=published]').click();
   await expect(page).toHaveURL(/success=job-created/);

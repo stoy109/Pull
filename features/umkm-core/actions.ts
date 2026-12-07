@@ -94,7 +94,12 @@ async function runRpc(
 ): Promise<never> {
   const client = await createClient();
   const { error } = await client.rpc(rpc, args);
-  if (error) fail(path, errorCode(error));
+  if (error) {
+    const code = errorCode(error);
+    // Unmapped failures reach the user as a generic message; keep the cause in the logs.
+    if (code === "save") console.error("RPC failed", { rpc, code: error.code, message: error.message });
+    fail(path, code);
+  }
 
   for (const revalidation of revalidations) {
     if (typeof revalidation === "string") revalidatePath(revalidation);

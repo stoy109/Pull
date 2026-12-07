@@ -39,7 +39,8 @@ export function realtimeSubscriptions(role: AppRole | null, pathname: string, us
       { table: "supplier_orders", filter: own("supplier_id") },
       { table: "supplier_offers", filter: own("supplier_id") },
     );
-    if (under(pathname, "/supplier/demands") || under(pathname, "/supplier/offers")) {
+    // The supplier home lists pool demand; /supplier/demands redirects there.
+    if (pathname === "/supplier" || under(pathname, "/supplier/offers")) {
       subscriptions.push({ table: "pools" });
     }
   } else if (role === "pekerja") {

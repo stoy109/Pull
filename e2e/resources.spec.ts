@@ -40,11 +40,17 @@ test("an open notifications page receives its own Realtime event", async ({ acto
   const owner = await actor("umkm");
   const other = await actor("umkm");
   const page = owner.page;
-  const subscribed = page.waitForEvent("websocket", ws => ws.url().includes("/realtime/")).then(ws =>
-    ws.waitForEvent("framereceived", { predicate: frame => String(frame.payload).includes("Subscribed to PostgreSQL") })
-  );
+  const frames: string[] = [];
+  const browserErrors: string[] = [];
+  page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
+  const subscribed = page.waitForEvent("websocket", ws => ws.url().includes("/realtime/")).then(ws => {
+    ws.on("framereceived", frame => frames.push(String(frame.payload).slice(0, 300)));
+    return ws.waitForEvent("framereceived", { predicate: frame => String(frame.payload).includes("Subscribed to PostgreSQL"), timeout: 30_000 });
+  });
   await page.goto("/dashboard/notifications");
-  await subscribed;
+  await subscribed.catch(error => {
+    throw new Error([`Realtime never confirmed the subscription: ${error}`, "frames:", ...frames, "console:", ...browserErrors].join("\n"));
+  });
   const title = "Fixture notification " + randomUUID().slice(0, 8);
   await localClient(process.env.SUPABASE_SERVICE_ROLE_KEY).from("notifications").insert({
     user_id: owner.id, title, notification_type: "system", body: "Synthetic event",

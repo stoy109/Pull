@@ -19,6 +19,7 @@ export function RealtimeRefresh({ role, userId }: { role: AppRole | null; userId
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase.channel(`pull-workspace-${userId}`);
+    let cancelled = false;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const refresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
@@ -32,9 +33,22 @@ export function RealtimeRefresh({ role, userId }: { role: AppRole | null; userId
         refresh,
       );
     }
-    channel.subscribe();
+
+    // Join with the user's token. Realtime checks filtered columns against the
+    // joining role, so a join that raced ahead of the session would be refused.
+    void supabase.auth.getSession().then(async ({ data }: { data: { session: { access_token: string } | null } }) => {
+      if (cancelled) return;
+      if (data.session) await supabase.realtime.setAuth(data.session.access_token);
+      if (cancelled) return;
+      channel.subscribe((status: string, error?: Error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Realtime subscription failed", status, error?.message);
+        }
+      });
+    });
 
     return () => {
+      cancelled = true;
       if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };

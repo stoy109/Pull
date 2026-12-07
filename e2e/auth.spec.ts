@@ -9,6 +9,9 @@ const workspaceRoutes: Record<Role, string[]> = {
   admin: ["/admin", ...["users", "kyc", "metrics", "impact", "activity"].map(path => "/admin/" + path)],
 };
 
+// Old supplier paths that redirect to their current page.
+const aliases: Record<string, string> = { "/supplier/demands": "/supplier", "/supplier/profile": "/supplier/store" };
+
 for (const role of Object.keys(homes) as Role[]) {
   test(`${role} session survives reuse and redirects other roles' routes`, async ({ actor, browser }) => {
     test.setTimeout(180_000);
@@ -26,7 +29,7 @@ for (const role of Object.keys(homes) as Role[]) {
         const response = await page.goto(path);
         expect(response?.ok(), path).toBe(true);
         expect(response?.headers()["content-security-policy"], path).toContain(api);
-        await expect(page).toHaveURL(path);
+        await expect(page).toHaveURL(aliases[path] ?? path);
         await expect(page.getByRole("heading").first()).toBeVisible();
         await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);
       }
