@@ -1,7 +1,7 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { isEmailEnabled, sendEmail } from "@/lib/notifications/email";
+import { authoriseCron } from "@/lib/security/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,11 @@ export const dynamic = "force-dynamic";
  * across users with the service role. Every guard fails closed: no secret means
  * 503, a wrong secret means 401, and no provider means nothing is marked as
  * sent so the rows stay queued for when e-mail is configured.
+ *
+ * Rows are claimed before sending (claim_pending_notifications), so two
+ * overlapping runs never mail the same notification. Claims on rows whose
+ * e-mail failed are released for the next run; a crashed run's claims expire
+ * after 15 minutes.
  */
 
 const BATCH_SIZE = 200;
@@ -44,16 +49,6 @@ function escapeHtml(value: string) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-}
-
-function authorise(request: Request): "ok" | "denied" | "unconfigured" {
-  const secret = process.env.CRON_SECRET;
-
-  if (!secret) return "unconfigured";
-  // Compare fixed-length digests so response timing reveals nothing about the secret.
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  const received = request.headers.get("authorization") ?? "";
-  return timingSafeEqual(digest(received), digest(`Bearer ${secret}`)) ? "ok" : "denied";
 }
 
 function buildDigest(items: PendingNotification[], displayName: string | null) {
@@ -125,7 +120,7 @@ function buildDigest(items: PendingNotification[], displayName: string | null) {
 }
 
 export async function GET(request: Request) {
-  const auth = authorise(request);
+  const auth = authoriseCron(request.headers.get("authorization"), process.env.CRON_SECRET);
 
   if (auth === "unconfigured") {
     return NextResponse.json(
@@ -156,7 +151,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const { data, error } = await supabase.rpc("list_pending_notifications", {
+  const { data, error } = await supabase.rpc("claim_pending_notifications", {
     batch_size: BATCH_SIZE,
   });
 
@@ -184,12 +179,16 @@ export async function GET(request: Request) {
   }
 
   const deliveredIds: string[] = [];
+  const failedIds: string[] = [];
   let sent = 0;
   let failed = 0;
 
   for (const items of byUser.values()) {
     const email = items[0].email;
-    if (!email) continue;
+    if (!email) {
+      failedIds.push(...items.map((item) => item.id));
+      continue;
+    }
 
     const digest = buildDigest(items, items[0].display_name);
     const result = await sendEmail({ to: email, ...digest });
@@ -199,13 +198,19 @@ export async function GET(request: Request) {
       deliveredIds.push(...items.map((item) => item.id));
     } else {
       failed += 1;
+      failedIds.push(...items.map((item) => item.id));
     }
   }
 
   // Stamped only after the provider accepted the message, so a provider outage
   // leaves the rows queued instead of silently dropping them.
   if (deliveredIds.length > 0) {
-    await supabase.rpc("mark_notifications_emailed", { target_ids: deliveredIds });
+    const marked = await supabase.rpc("mark_notifications_emailed", { target_ids: deliveredIds });
+    if (marked.error) console.error("digest: failed to mark notifications as e-mailed", marked.error.message);
+  }
+  if (failedIds.length > 0) {
+    const released = await supabase.rpc("release_notification_claims", { target_ids: failedIds });
+    if (released.error) console.error("digest: failed to release notification claims", released.error.message);
   }
 
   return NextResponse.json(

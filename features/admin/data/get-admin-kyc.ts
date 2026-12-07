@@ -24,7 +24,7 @@ export type AdminKycSubmission = {
   storagePath: string | null;
   /** Signed link, present only when the stored file passed the content check. */
   documentUrl: string | null;
-  documentCheck: StoredKycDocument["status"] | "missing";
+  documentCheck: StoredKycDocument["status"] | "missing" | "deleted";
   metadata: {
     fileName: string | null;
     mimeType: string | null;
@@ -139,7 +139,20 @@ export async function getAdminKyc(filters: AdminKycFilters): Promise<AdminKycDat
       createdAt: asString(submission.created_at, new Date(0).toISOString()),
     };
   });
+  // Documents removed by the retention job keep their submission row as the
+  // audit record; do not try to sign a URL for an object that is gone.
+  const deletedIds = new Set<string>();
+  if (parsedSubmissions.length > 0) {
+    const retention = await supabase
+      .from("kyc_submissions")
+      .select("id")
+      .in("id", parsedSubmissions.map((submission) => submission.id))
+      .not("document_deleted_at", "is", null);
+    for (const row of (retention.data ?? []) as { id: string }[]) deletedIds.add(row.id);
+  }
+
   const signedSubmissions = await Promise.all(parsedSubmissions.map(async (submission) => {
+    if (deletedIds.has(submission.id)) return { ...submission, documentCheck: "deleted" as const };
     if (!submission.storagePath) return submission;
     const document = await inspectStoredKycDocument(supabase, submission.storagePath);
     return { ...submission, documentUrl: document.signedUrl, documentCheck: document.status };

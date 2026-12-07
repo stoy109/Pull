@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { AuthSlideshow } from "@/components/auth-slideshow";
 import { FormFeedback, FormLabel } from "@/components/form-ui";
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   const isMounted = useClientMounted();
+  const accountDeleted = useSearchParams()?.get("account") === "deleted";
 
   return (
     <div className="form-page flex min-h-screen items-center justify-center bg-[#f8faf7] p-3 sm:p-4 lg:p-5">
@@ -50,6 +52,10 @@ export default function LoginPage() {
                 Silakan masukkan data Anda untuk masuk ke akun.
               </p>
             </div>
+
+            {accountDeleted ? (
+              <FormFeedback status="success">Akun Anda telah dihapus.</FormFeedback>
+            ) : null}
 
             {/* Login Form */}
             {isMounted ? (

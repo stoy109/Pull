@@ -32,6 +32,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { RetryLoadButton } from "@/components/route-error-feedback";
+import { DeleteAccountSection } from "@/features/account/delete-account-section";
 import { signOutAction } from "@/features/auth/actions";
 import {
   confirmCompletionAction,
@@ -299,7 +300,13 @@ function workerJobsHref(filters: WorkerFilters, view: WorkerFilters["view"]) {
 }
 
 function JobBoardPage({ data, filters, notice }: { data: WorkerWorkspace; filters: WorkerFilters; notice?: string }) {
-  const applicationsByJob = new Map(data.applications.map((application) => [application.jobId, application]));
+  // Newest first; a withdrawn application does not block applying again.
+  const applicationsByJob = new Map<string, (typeof data.applications)[number]>();
+  for (const application of data.applications) {
+    if (application.status !== "withdrawn" && !applicationsByJob.has(application.jobId)) {
+      applicationsByJob.set(application.jobId, application);
+    }
+  }
   const filtered = Boolean(filters.query || filters.category || filters.district || filters.minWage !== undefined);
 
   return (
@@ -457,7 +464,7 @@ function HelpPage() {
   );
 }
 
-function SettingsPage({ data, notice }: { data: WorkerWorkspace; notice?: string }) {
+function SettingsPage({ data, notice, account }: { data: WorkerWorkspace; notice?: string; account?: string }) {
   return (
     <>
       <PageHeader eyebrow="Preferensi akun" title="Pengaturan" description="Atur smart matching dan keamanan akun pekerja Anda." />
@@ -484,6 +491,7 @@ function SettingsPage({ data, notice }: { data: WorkerWorkspace; notice?: string
           </form>
         </div>
       </section>
+      <DeleteAccountSection returnTo="/worker/settings" status={account} />
     </>
   );
 }
@@ -541,9 +549,9 @@ function NotificationsPage({ data, notice }: { data: WorkerWorkspace; notice?: s
   );
 }
 
-export function WorkerPageContent({ page, data, filters, notice }: { page: WorkerPage; data: WorkerWorkspace; filters: WorkerFilters; notice?: string }) {
+export function WorkerPageContent({ page, data, filters, notice, account }: { page: WorkerPage; data: WorkerWorkspace; filters: WorkerFilters; notice?: string; account?: string }) {
   if (page === "help") return <HelpPage />;
-  if (page === "settings") return <SettingsPage data={data} notice={notice} />;
+  if (page === "settings") return <SettingsPage data={data} notice={notice} account={account} />;
   if (data.loadIssue || !data.profile) return <SetupState data={data} />;
   if (page === "jobs") return <JobBoardPage data={data} filters={filters} notice={notice} />;
   if (page === "applications") return <ApplicationsPage data={data} notice={notice} />;
