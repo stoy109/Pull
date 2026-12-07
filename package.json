@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/auth/roles.test.mjs lib/activity/monitoring.test.mjs lib/impact/dashboard.test.mjs features/umkm-jobs/recruitment-logic.test.mjs features/supplier/profile.test.mjs features/supplier/workspace.test.mjs features/worker-core/filters.test.mjs scripts/demo-target.test.mjs scripts/service-worker.test.mjs lib/kyc/document-file.test.mjs lib/security/content-security-policy.test.mjs",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/auth/roles.test.mjs lib/activity/monitoring.test.mjs lib/impact/dashboard.test.mjs features/supplier/profile.test.mjs features/supplier/workspace.test.mjs features/worker-core/filters.test.mjs scripts/demo-target.test.mjs scripts/service-worker.test.mjs lib/kyc/document-file.test.mjs lib/security/content-security-policy.test.mjs lib/security/cron-auth.test.mjs lib/realtime/subscriptions.test.mjs lib/observability/error-report.test.mjs",
+    "verify:rendering": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/verify-rendering.mjs",
     "verify:impact": "node scripts/verify-impact-dashboard.mjs",
     "verify:roles": "node scripts/verify-role-boundaries.mjs",
     "verify:role-data": "node scripts/verify-role-dashboard-data.mjs",
@@ -29,7 +30,8 @@
     "qa:cleanup:run": "node scripts/qa/qa-cleanup.mjs clean",
     "e2e": "node e2e/run.mjs",
     "e2e:public": "node e2e/run.mjs --public",
-    "e2e:start": "node e2e/start-stack.mjs"
+    "e2e:start": "node e2e/start-stack.mjs",
+    "test:db": "node --test --test-concurrency=1 \"supabase/tests/db/*.test.mjs\""
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -42,8 +44,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-icons": "^5.7.0",
-    "react-leaflet": "^5.0.0",
-    "react-router-dom": "7.18.7"
+    "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
