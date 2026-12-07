@@ -25,7 +25,7 @@ for (const role of Object.keys(homes) as Role[]) {
       for (const path of workspaceRoutes[role]) {
         const response = await page.goto(path);
         expect(response?.ok(), path).toBe(true);
-        expect(response?.headers()["content-security-policy-report-only"], path).toContain(api);
+        expect(response?.headers()["content-security-policy"], path).toContain(api);
         await expect(page).toHaveURL(path);
         await expect(page.getByRole("heading").first()).toBeVisible();
         await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);

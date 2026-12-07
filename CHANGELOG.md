@@ -10,7 +10,7 @@ Remediation of the independent project audit. Migration `202612070001_integrity_
 
 ### Security
 - Every page that handles a password or one-time code (sign-in, register, password reset, email and phone verification) now renders per request with the nonce CSP. Only five prerendered pages without input keep `'unsafe-inline'` scripts, and `npm run verify:rendering` fails CI if that split drifts.
-- Sign-in, sign-up, password reset and OTP endpoints are rate limited per client IP. Passwords must be 8 to 72 bytes (set the same minimum in the hosted Supabase Auth settings), and auth errors no longer echo provider messages.
+- Sign-in, sign-up, password reset and OTP endpoints are rate limited per email address and per client IP. Passwords must be 8 to 72 bytes (set the same minimum in the hosted Supabase Auth settings), and auth errors no longer echo provider messages.
 - Suspended accounts lose direct reads and writes through restrictive RLS policies.
 - The activity log is written only by the database; the client-callable `record_current_activity` RPC and the `/api/worker/activities` route are removed. The legacy `create_job_posting` and `create_supplier_offer` RPCs are dropped.
 - Storefront views and contact clicks count each viewer once per day, never count the owner and stop at a daily cap.
@@ -24,6 +24,7 @@ Remediation of the independent project audit. Migration `202612070001_integrity_
 - A privacy policy and terms of use written for Indonesian law (UU PDP), the MIT license, issue and pull request templates, architecture decision records and a threat model.
 
 ### Fixed
+- A pool the user owns or joined no longer appears twice on the pools page (once under "Pool terbuka").
 - A worker who withdrew an application can apply to the same job again.
 - Overlapping email digest runs can no longer send the same notification twice.
 - The local Supabase stack starts with the pinned CLI: a malformed migration version (`20260723`) was removed and the config keys were updated.

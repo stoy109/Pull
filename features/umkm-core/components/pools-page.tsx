@@ -350,7 +350,7 @@ export function PoolsPageView({
         <>
           <CreatePoolForm catalogProducts={workspace.catalogProducts} />
           <PersistedPoolMap pools={mappedPools} />
-          <PoolSection empty="Belum ada pool yang menerima anggota." pools={workspace.openPools} title="Pool terbuka" />
+          <PoolSection empty="Belum ada pool lain yang bisa Anda ikuti." pools={workspace.openPools} title="Pool terbuka" />
           <PoolSection empty="Anda belum membuat pool." pools={workspace.ownedPools} title="Pool milik Anda" />
           <PoolSection empty="Anda belum bergabung ke pool." pools={workspace.joinedPools} title="Pool yang Anda ikuti" />
           <section className="mt-7">

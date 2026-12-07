@@ -375,7 +375,7 @@ Both allow styles inline (React `style` attributes), images from HTTPS hosts (ow
 
 ### Abuse protection
 
-Sign-in, sign-up, password reset, OTP verification and OTP resend are rate limited per client IP (`lib/security/rate-limit.ts`). The IP is hashed with `VIEWER_HASH_SECRET` before it reaches the database, and the limiter fails open if the database is unavailable, so an outage never locks everyone out. Supabase Auth applies its own limits on top.
+Sign-in, sign-up, password reset, OTP verification and OTP resend are rate limited per email address and, more loosely, per client IP (`lib/security/rate-limit.ts`). Both are hashed with `VIEWER_HASH_SECRET` before they reach the database, and the limiter fails open if the database is unavailable, so an outage never locks everyone out. Supabase Auth applies its own limits on top.
 
 ### Privacy, retention and account deletion
 

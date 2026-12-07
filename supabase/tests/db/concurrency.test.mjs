@@ -8,10 +8,17 @@ after(closeAll);
 
 const settle = (promises) => Promise.allSettled(promises);
 
+// One connection runs one query at a time, so fixtures are created in order.
+async function createUsers(count, role) {
+  const users = [];
+  for (let index = 0; index < count; index += 1) users.push(await createUser(admin, role));
+  return users;
+}
+
 test("concurrent pool joins never exceed the target quantity", async () => {
   const owner = await createUser(admin, "umkm");
   const poolId = await createPool(admin, owner.id, { target: 10, minimum: 2 });
-  const members = await Promise.all(Array.from({ length: 6 }, () => createUser(admin, "umkm")));
+  const members = await createUsers(6, "umkm");
   const clients = await Promise.all(members.map(() => connect()));
 
   const results = await settle(members.map((member, index) =>
@@ -33,7 +40,7 @@ test("concurrent pool joins never exceed the target quantity", async () => {
 test("concurrent acceptances never exceed the job quota", async () => {
   const owner = await createUser(admin, "umkm");
   const jobId = await createJob(admin, owner.id, { quota: 2 });
-  const workers = await Promise.all(Array.from({ length: 5 }, () => createUser(admin, "pekerja")));
+  const workers = await createUsers(5, "pekerja");
   const applicationIds = [];
   for (const worker of workers) {
     const { rows } = await as(admin, worker.id,

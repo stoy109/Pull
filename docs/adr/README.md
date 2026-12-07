@@ -9,4 +9,4 @@ Each record explains one decision that shapes the code, why it was made, and wha
 | [0003](0003-server-authored-audit-log.md) | Only the database writes the audit log | Accepted |
 | [0004](0004-app-router-worker-area.md) | The worker area uses App Router pages, not React Router | Accepted |
 | [0005](0005-retention-and-account-deletion.md) | Fixed retention periods and self-service account deletion | Accepted |
-| [0006](0006-app-level-auth-rate-limit.md) | Rate-limit auth Server Actions in Postgres, keyed by a hashed IP | Accepted |
+| [0006](0006-app-level-auth-rate-limit.md) | Rate-limit auth Server Actions in Postgres, per hashed email and IP | Accepted |

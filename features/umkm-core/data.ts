@@ -5,7 +5,6 @@ import { requireRole } from "@/lib/auth/require-role";
 import { getRequestViewerKey } from "@/lib/security/request-viewer-key";
 import { createClient } from "@/lib/supabase/server";
 import { isCoreSetupError, queryErrorMessage } from "./errors";
-
 import type {
   BusinessProduct,
   BuyerOrder,
@@ -31,7 +30,6 @@ import type {
 
 /** Upper bound for workspace lists, well below PostgREST max_rows (1000). */
 const LIST_LIMIT = 200;
-
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -396,7 +394,8 @@ export async function getPoolsWorkspace(): Promise<ProtectedLoadResult<PoolsWork
     {
       catalogProducts,
       joinedPools: pools.filter((pool) => pool.joinedQuantity !== null),
-      openPools: pools.filter((pool) => pool.joinable),
+      // Pools the user owns or joined are listed in their own sections.
+      openPools: pools.filter((pool) => pool.joinable && !pool.isOwner && pool.joinedQuantity === null),
       orders,
       ownedPools: pools.filter((pool) => pool.isOwner),
     },

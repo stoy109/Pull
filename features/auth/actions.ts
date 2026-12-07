@@ -117,7 +117,7 @@ export async function signInAction(
     };
   }
 
-  if (!(await allowAuthAttempt("sign-in"))) return rateLimited;
+  if (!(await allowAuthAttempt("sign-in", email))) return rateLimited;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -213,7 +213,7 @@ export async function requestPasswordResetAction(
     };
   }
 
-  if (!(await allowAuthAttempt("password-reset"))) return rateLimited;
+  if (!(await allowAuthAttempt("password-reset", email))) return rateLimited;
 
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
@@ -245,7 +245,7 @@ export async function verifyEmailOtpAction(
     };
   }
 
-  if (!(await allowAuthAttempt("otp-verify"))) return rateLimited;
+  if (!(await allowAuthAttempt("otp-verify", email))) return rateLimited;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({
@@ -277,7 +277,7 @@ export async function resendEmailOtpAction(
     };
   }
 
-  if (!(await allowAuthAttempt("otp-resend"))) return rateLimited;
+  if (!(await allowAuthAttempt("otp-resend", email))) return rateLimited;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
@@ -312,7 +312,7 @@ export async function verifyResetOtpAction(
     };
   }
 
-  if (!(await allowAuthAttempt("otp-verify"))) return rateLimited;
+  if (!(await allowAuthAttempt("otp-verify", email))) return rateLimited;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({
@@ -344,7 +344,7 @@ export async function resendPasswordResetAction(
     };
   }
 
-  if (!(await allowAuthAttempt("password-reset"))) return rateLimited;
+  if (!(await allowAuthAttempt("password-reset", email))) return rateLimited;
 
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
