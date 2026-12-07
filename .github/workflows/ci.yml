@@ -26,6 +26,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run verify:rendering
 
   e2e:
     runs-on: ubuntu-latest

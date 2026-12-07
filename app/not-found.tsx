@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { Compass } from "lucide-react";
 
-export default async function NotFound() {
-  // Render per request so the 404 for an unknown URL under a nonce route
-  // (e.g. /dashboard/typo) carries the CSP nonce. A prerendered 404 has no
-  // nonce, and the nonce policy would block every script on it.
-  await connection();
-
+// The root not-found boundary ships with every route, so it must not opt into
+// dynamic rendering: `connection()` here made the whole app dynamic.
+// It is plain HTML with an <a> link and needs no JavaScript, so it still works
+// when an unknown URL under a nonce route (e.g. /dashboard/typo) is served the
+// prerendered 404 with the nonce policy, which blocks its scripts.
+export default function NotFound() {
   return (
     <main className="grid min-h-screen place-items-center bg-[#f6f8f5] px-5 py-12 text-center">
       <section className="w-full max-w-md rounded-[24px] border border-[#dfe9e3] bg-white p-8 shadow-[0_18px_55px_rgba(12,38,28,.08)]">
