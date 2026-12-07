@@ -24,6 +24,7 @@ Remediation of the independent project audit. Migration `202612070001_integrity_
 - A privacy policy and terms of use written for Indonesian law (UU PDP), the MIT license, issue and pull request templates, architecture decision records and a threat model.
 
 ### Fixed
+- Members can leave a pool and owners can delete one again. Both RPCs logged an audit event (`pool.left`, `pool.deleted`) that the `activity_logs` check constraint did not allow, so every call failed. A database test now checks every event type the SQL writes against the constraint.
 - A pool the user owns or joined no longer appears twice on the pools page (once under "Pool terbuka").
 - A worker who withdrew an application can apply to the same job again.
 - Overlapping email digest runs can no longer send the same notification twice.

@@ -105,6 +105,40 @@ begin
 end;
 $$;
 
+-- 2b. Event types written by leave_pool and delete_pool ---------------------
+-- Both RPCs log an event the original check constraint never allowed, so
+-- every call failed with 23514 and members could not leave or delete a pool.
+
+alter table public.activity_logs drop constraint if exists activity_logs_event_type_check;
+alter table public.activity_logs add constraint activity_logs_event_type_check check (
+  event_type = any (array[
+      'access.denied',
+      'account.reactivated',
+      'account.suspended',
+      'application.accepted',
+      'application.rejected',
+      'application.submitted',
+      'application.withdrawn',
+      'assignment.completed',
+      'auth.login_succeeded',
+      'auth.logout',
+      'job.created',
+      'job.published',
+      'job.updated',
+      'pool.created',
+      'pool.deleted',
+      'pool.joined',
+      'pool.left',
+      'pool.status_changed',
+      'profile.updated',
+      'rating.submitted',
+      'role.changed',
+      'supplier.offer_created',
+      'supplier.order_status_changed',
+      'work.confirmed'
+  ])
+);
+
 -- 3. Deduplicated storefront metrics -------------------------------------
 
 create table if not exists public.profile_engagement_events (

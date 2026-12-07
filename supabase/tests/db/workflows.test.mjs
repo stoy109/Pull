@@ -67,3 +67,18 @@ test("withdrawing KYC documents drops the KYC verification level", async () => {
     "select kyc_status::text, verification_level from public.profiles where id = $1", [worker.id]);
   assert.deepEqual(rows[0], { kyc_status: "not_submitted", verification_level: 1 });
 });
+
+test("a member can leave a pool and its owner can delete it", async () => {
+  const owner = await createUser(admin, "umkm");
+  const member = await createUser(admin, "umkm");
+  const poolId = await createPool(admin, owner.id);
+
+  await as(client, member.id, "select public.join_pool($1, 3)", [poolId]);
+  await as(client, member.id, "select public.leave_pool($1)", [poolId]);
+  const { rows } = await admin.query("select current_quantity from public.pools where id = $1", [poolId]);
+  assert.equal(Number(rows[0].current_quantity), 0);
+
+  await as(client, owner.id, "select public.delete_pool($1)", [poolId]);
+  const remaining = await admin.query("select 1 from public.pools where id = $1", [poolId]);
+  assert.equal(remaining.rowCount, 0);
+});

@@ -89,3 +89,21 @@ test("onboarding records the role choice server-side", async () => {
     "select actor_role::text, event_type from public.activity_logs where actor_id = $1", [user.id]);
   assert.deepEqual(rows, [{ actor_role: "pekerja", event_type: "role.changed" }]);
 });
+
+test("every audit event type written by a function is allowed by the log constraint", async () => {
+  const { rows: [constraint] } = await admin.query(
+    "select pg_get_constraintdef(oid) as definition from pg_catalog.pg_constraint where conname = 'activity_logs_event_type_check'");
+  const allowed = new Set(constraint.definition.match(/'[a-z_]+\.[a-z_]+'/g).map((value) => value.slice(1, -1)));
+  const { rows } = await admin.query(`
+    select p.proname, p.prosrc
+    from pg_catalog.pg_proc p
+    join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosrc like '%activity_logs%'`);
+  const missing = [];
+  for (const { proname, prosrc } of rows) {
+    for (const [, event] of prosrc.matchAll(/'((?:auth|profile|account|role|access|job|application|assignment|work|rating|pool|supplier)\.[a-z_]+)'/g)) {
+      if (!allowed.has(event)) missing.push(`${proname}: ${event}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
