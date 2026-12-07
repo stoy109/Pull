@@ -2,6 +2,7 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 import { requireRole } from "@/lib/auth/require-role";
+import { getRequestViewerKey } from "@/lib/security/request-viewer-key";
 import { createClient } from "@/lib/supabase/server";
 import { isCoreSetupError, queryErrorMessage } from "./errors";
 import type {
@@ -26,6 +27,9 @@ import type {
   SupplierOffer,
   TrustWorkspace,
 } from "./types";
+
+/** Upper bound for workspace lists, well below PostgREST max_rows (1000). */
+const LIST_LIMIT = 200;
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -207,14 +211,16 @@ export async function getPoolsWorkspace(): Promise<ProtectedLoadResult<PoolsWork
       .select(
         "id,owner_id,catalog_product_id,item_name,category,description,unit,target_quantity,current_quantity,min_threshold,tier1_price,tier2_price,market_price,district,latitude,longitude,deadline,status,hub,created_at",
       )
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(LIST_LIMIT),
     context.client
       .from("supplier_offers")
       .select("id,item_name,category,description,unit,unit_price,stock_quantity,min_order_quantity")
       .is("pool_id", null)
       .eq("status", "active")
       .gt("stock_quantity", 0)
-      .order("item_name", { ascending: true }),
+      .order("item_name", { ascending: true })
+      .limit(LIST_LIMIT),
   ]);
 
   const workspaceError = poolsResult.error ?? catalogResult.error;
@@ -266,7 +272,8 @@ export async function getPoolsWorkspace(): Promise<ProtectedLoadResult<PoolsWork
       .from("supplier_orders")
       .select("id,pool_id,quantity,unit,unit_price,total,status,created_at")
       .eq("buyer_id", context.userId)
-      .order("created_at", { ascending: false }),
+      .order("created_at", { ascending: false })
+      .limit(LIST_LIMIT),
     readyOwnedIds.length
       ? context.client
           .from("supplier_offers")
@@ -387,7 +394,8 @@ export async function getPoolsWorkspace(): Promise<ProtectedLoadResult<PoolsWork
     {
       catalogProducts,
       joinedPools: pools.filter((pool) => pool.joinedQuantity !== null),
-      openPools: pools.filter((pool) => pool.joinable),
+      // Pools the user owns or joined are listed in their own sections.
+      openPools: pools.filter((pool) => pool.joinable && !pool.isOwner && pool.joinedQuantity === null),
       orders,
       ownedPools: pools.filter((pool) => pool.isOwner),
     },
@@ -441,7 +449,8 @@ export async function getJobsWorkspace(): Promise<ProtectedLoadResult<JobsWorksp
     .from("job_postings")
     .select(JOB_SELECT)
     .eq("owner_id", context.userId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(LIST_LIMIT);
   if (jobsResult.error) {
     return protectedResult(
       context.identity,
@@ -460,7 +469,8 @@ export async function getJobsWorkspace(): Promise<ProtectedLoadResult<JobsWorksp
         "id,job_id,message,status,owner_confirmed_at,worker_confirmed_at,completed_at,created_at",
       )
       .in("job_id", jobIds)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .limit(LIST_LIMIT * 5);
     if (applicationsResult.error) {
       return protectedResult(
         context.identity,
@@ -928,8 +938,10 @@ export async function getPublicUmkmProfile(slug: string): Promise<PublicProfileR
     };
   }
 
+  // Counted once per viewer and day; the owner's own visits never count.
   const viewResult = await client.rpc("record_public_profile_view", {
     profile_slug: normalizedSlug,
+    viewer_key: await getRequestViewerKey(),
   });
   if (viewResult.error && isCoreSetupError(viewResult.error)) {
     return {

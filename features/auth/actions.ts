@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { allowAuthAttempt, RATE_LIMITED_MESSAGE } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = {
@@ -13,6 +14,23 @@ function readFormString(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
 }
+
+/** Passwords are used exactly as typed: trimming would silently change them. */
+function readPassword(formData: FormData, key: string) {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+/** bcrypt, which Supabase Auth uses, ignores everything after 72 bytes. */
+const MAX_PASSWORD_BYTES = 72;
+
+function passwordProblem(password: string) {
+  if (password.length < 8) return "Kata sandi minimal 8 karakter.";
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) return "Kata sandi maksimal 72 karakter.";
+  return null;
+}
+
+const rateLimited: AuthActionState = { status: "error", message: RATE_LIMITED_MESSAGE };
 
 function authMessage(message?: string) {
   if (!message) {
@@ -33,23 +51,18 @@ function authMessage(message?: string) {
     return "Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.";
   }
 
-  if (
-    normalized === "{}" ||
-    normalized.includes("error sending confirmation email") ||
-    normalized.includes("email address not authorized")
-  ) {
-    return "Email verifikasi gagal dikirim oleh Supabase. Periksa konfigurasi SMTP, sender, dan template Confirm signup.";
-  }
-
-  if (normalized.includes("database error saving new user")) {
-    return "Supabase gagal menyimpan pengguna. Periksa trigger auth.users dan Postgres Logs.";
-  }
-
   if (normalized.includes("rate limit") || normalized.includes("too many requests")) {
-    return "Batas pengiriman email tercapai. Tunggu beberapa saat atau gunakan custom SMTP.";
+    return RATE_LIMITED_MESSAGE;
   }
 
-  return message;
+  if (normalized.includes("password") && (normalized.includes("weak") || normalized.includes("at least"))) {
+    return "Kata sandi terlalu lemah. Gunakan minimal 8 karakter.";
+  }
+
+  // Provider and configuration errors stay in the server log; users get a
+  // generic message instead of internal details.
+  console.error("auth provider error", message);
+  return "Terjadi kesalahan. Silakan coba lagi.";
 }
 
 function normalizeSiteUrl(value: string | undefined) {
@@ -95,7 +108,7 @@ export async function signInAction(
   formData: FormData,
 ): Promise<AuthActionState> {
   const email = readFormString(formData, "email");
-  const password = readFormString(formData, "password");
+  const password = readPassword(formData, "password");
 
   if (!email || !password) {
     return {
@@ -103,6 +116,8 @@ export async function signInAction(
       message: "Email dan kata sandi wajib diisi.",
     };
   }
+
+  if (!(await allowAuthAttempt("sign-in", email))) return rateLimited;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -130,9 +145,9 @@ export async function signUpAction(
   _state: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const fullName = readFormString(formData, "fullName");
+  const fullName = readFormString(formData, "fullName").slice(0, 120);
   const email = readFormString(formData, "email");
-  const password = readFormString(formData, "password");
+  const password = readPassword(formData, "password");
   const agreeTerms = formData.get("agreeTerms") === "on";
 
   if (!fullName || !email || !password) {
@@ -149,12 +164,10 @@ export async function signUpAction(
     };
   }
 
-  if (password.length < 8) {
-    return {
-      status: "error",
-      message: "Kata sandi minimal 8 karakter.",
-    };
-  }
+  const problem = passwordProblem(password);
+  if (problem) return { status: "error", message: problem };
+
+  if (!(await allowAuthAttempt("sign-up"))) return rateLimited;
 
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
@@ -200,6 +213,8 @@ export async function requestPasswordResetAction(
     };
   }
 
+  if (!(await allowAuthAttempt("password-reset", email))) return rateLimited;
+
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -230,6 +245,8 @@ export async function verifyEmailOtpAction(
     };
   }
 
+  if (!(await allowAuthAttempt("otp-verify", email))) return rateLimited;
+
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({
     email,
@@ -259,6 +276,8 @@ export async function resendEmailOtpAction(
       message: "Email tidak ditemukan. Silakan daftar ulang.",
     };
   }
+
+  if (!(await allowAuthAttempt("otp-resend", email))) return rateLimited;
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({
@@ -293,6 +312,8 @@ export async function verifyResetOtpAction(
     };
   }
 
+  if (!(await allowAuthAttempt("otp-verify", email))) return rateLimited;
+
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({
     email,
@@ -323,6 +344,8 @@ export async function resendPasswordResetAction(
     };
   }
 
+  if (!(await allowAuthAttempt("password-reset", email))) return rateLimited;
+
   const supabase = await createClient();
   const siteUrl = await getSiteUrl();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -346,15 +369,11 @@ export async function updatePasswordAction(
   _state: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
-  const password = readFormString(formData, "password");
-  const confirmPassword = readFormString(formData, "confirmPassword");
+  const password = readPassword(formData, "password");
+  const confirmPassword = readPassword(formData, "confirmPassword");
 
-  if (password.length < 8) {
-    return {
-      status: "error",
-      message: "Kata sandi minimal 8 karakter.",
-    };
-  }
+  const problem = passwordProblem(password);
+  if (problem) return { status: "error", message: problem };
 
   if (password !== confirmPassword) {
     return {

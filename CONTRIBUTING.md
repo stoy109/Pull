@@ -37,7 +37,10 @@ npx next typegen
 npm run typecheck
 npm test
 npm run build
+npm run verify:rendering
 ```
+
+CI also runs the Playwright suite and the database tests (`npm run e2e:start`, `npm run e2e`, `npm run test:db`) on a fresh local Supabase stack. Run them locally when you change pages, Server Actions or SQL; they need Docker. See [`e2e/README.md`](e2e/README.md).
 
 `npm run build` works without Supabase credentials. If it fails only on your machine, check `.env.local` before you change code.
 
@@ -45,6 +48,7 @@ npm run build
 
 - Unit tests use the Node test runner with `--experimental-strip-types`. They live next to the code as `*.test.mjs` and import `.ts` modules directly, for example `lib/kyc/document-file.test.mjs`.
 - **Add every new test file to the `test` script in `package.json`.** The runner only executes the files that script lists.
+- Database behaviour (RLS, grants, RPC rules, concurrency) is tested in `supabase/tests/db/*.test.mjs`, which `npm run test:db` picks up automatically. Add a test there for every new RPC or policy.
 - Keep pure logic (validation, parsing, filtering) in plain modules under `lib/` or `features/*/` so it can be tested without Next.js or Supabase.
 - The role-verification (`npm run verify:*`) and QA (`npm run qa:*`) scripts run against a real Supabase project and create data. Use a local stack or a dedicated test project, **never production**, and run the cleanup commands afterwards. See [`scripts/qa/README.md`](scripts/qa/README.md).
 
@@ -57,6 +61,8 @@ npm run build
   - `revoke all ... from public, anon` (and from `authenticated` when the app should not call it directly);
   - grant `EXECUTE` only to the roles that need it.
 - Derive the caller from `auth.uid()` inside RPCs. Never trust a user ID passed from the client.
+- Write audit events (`activity_logs`) inside the database, in the RPC or a trigger. Clients have no insert access.
+- Name migrations `YYYYMMDDNNNN_description.sql` (twelve digits). Other version formats break `supabase db push`.
 - Test with `npx supabase db reset --local` before you open the pull request.
 
 ## Security expectations

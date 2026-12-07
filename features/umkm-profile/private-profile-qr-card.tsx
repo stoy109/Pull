@@ -36,12 +36,14 @@ async function copyText(value: string) {
 export function PrivateProfileQrCard({
   businessName,
   publicProfilePath,
-  onNotify,
+  onNotify: notifyParent,
 }: {
   businessName: string;
   publicProfilePath: string;
-  onNotify: (message: string) => void;
+  onNotify?: (message: string) => void;
 }) {
+  const [message, setMessage] = useState("");
+  const onNotify = notifyParent ?? setMessage;
   const origin = useSyncExternalStore(subscribeToLocation, getBrowserOrigin, getServerOrigin);
   const publicProfileUrl = origin ? `${origin}${publicProfilePath}` : publicProfilePath;
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -126,6 +128,7 @@ export function PrivateProfileQrCard({
           <p className="mt-4 flex items-start gap-2 text-[10px] font-semibold leading-5 text-[#718078]"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#16864c]" /> Fitur ini hanya tersedia di dashboard private pemilik UMKM. QR selalu mengarah ke halaman profil publik.</p>
         </div>
       </div>
+      {!notifyParent && <p role="status" className="px-5 text-xs text-[#17663d]">{message}</p>}
     </section>
   );
 }

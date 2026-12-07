@@ -41,6 +41,7 @@ const RESULT_MESSAGES: Record<string, { message: string; classes: string }> = {
 const DOCUMENT_CHECK_MESSAGES: Partial<Record<AdminKycSubmission["documentCheck"], string>> = {
   mismatch: "Isi file tidak sesuai jenisnya. Dokumen tidak dibuka; tolak dan minta unggah ulang.",
   unavailable: "Dokumen belum dapat diperiksa. Muat ulang halaman sebelum meninjau.",
+  deleted: "Dokumen sudah dihapus sesuai kebijakan retensi. Keputusan tetap tercatat.",
 };
 
 function formatDateTime(value: string | null) {

@@ -63,7 +63,7 @@ export default function ShowcasePage() {
             <a href="#alur" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
               Lihat contoh alur <ArrowDown aria-hidden="true" className="h-4 w-4" />
             </a>
-            <a href="https://github.com/stoy109/Pull" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary-200 bg-white px-5 text-sm font-bold text-primary transition hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+            <a href="https://github.com/Woot-Studio/Pull" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary-200 bg-white px-5 text-sm font-bold text-primary transition hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
               Repositori GitHub <ExternalLink aria-hidden="true" className="h-4 w-4" />
             </a>
           </div>

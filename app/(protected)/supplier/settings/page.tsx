@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Bell, BriefcaseBusiness, PackageOpen, ReceiptText, Settings, Star } from "lucide-react";
+import { DeleteAccountSection } from "@/features/account/delete-account-section";
 import { setNotificationPreferencesAction } from "@/features/supplier/actions";
 import { getSupplierNotificationPreferences } from "@/features/supplier/data";
 import {
@@ -10,7 +11,7 @@ import {
   SectionHeading,
 } from "@/features/supplier/components/supplier-ui";
 
-export default async function SupplierSettingsPage({ searchParams }: { searchParams: Promise<{ result?: string | string[] }> }) {
+export default async function SupplierSettingsPage({ searchParams }: { searchParams: Promise<{ result?: string | string[]; account?: string | string[] }> }) {
   const [preferenceResult, params] = await Promise.all([getSupplierNotificationPreferences(), searchParams]);
   if (preferenceResult.status !== "ready") return <DataState status={preferenceResult.status} />;
   const { preferences } = preferenceResult;
@@ -48,6 +49,7 @@ export default async function SupplierSettingsPage({ searchParams }: { searchPar
           <Link href="/supplier/notifications" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-white/15 bg-white/[.06] px-4 text-xs font-extrabold text-white hover:bg-white/10">Buka kotak notifikasi</Link>
         </aside>
       </div>
+      <DeleteAccountSection returnTo="/supplier/settings" status={params.account} />
     </>
   );
 }

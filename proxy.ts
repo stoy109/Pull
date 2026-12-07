@@ -31,5 +31,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|(?:showcase|sw\.js|manifest\.webmanifest|icon-192\.png|(?:apple-)?icon(?:\.(?:png|svg))?)/?$).*)"],
+  // Skip build assets, files served from public/ (images, fonts, the service
+  // worker and manifest) and the prerendered pages: none needs a session
+  // refresh, and each match costs a Supabase Auth round trip for signed-in
+  // users. Backslashes are doubled so the regex receives `\.`.
+  matcher: [
+    "/((?!_next/static|_next/image|\\.well-known/|api/health$|(?:showcase|privacy|terms)/?$|(?:apple-)?icon(?:\\.(?:png|svg))?$|[^?]*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|txt|xml|js|webmanifest|woff2?)$).*)",
+  ],
 };

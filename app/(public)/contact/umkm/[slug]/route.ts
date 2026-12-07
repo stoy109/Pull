@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCoreSetupError } from "@/features/umkm-core/errors";
+import { getRequestViewerKey } from "@/lib/security/request-viewer-key";
 import { createClient } from "@/lib/supabase/server";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -66,6 +67,7 @@ export async function GET(
   const result = await client.rpc("record_contact_redirect", {
     contact_channel: rawChannel,
     profile_slug: slug,
+    viewer_key: await getRequestViewerKey(),
   });
   if (result.error) {
     return profileRedirect(

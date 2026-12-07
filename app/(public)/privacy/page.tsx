@@ -1,53 +1,111 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import { LegalDocument, type LegalSection } from "@/components/legal-document";
 
-const policies = [
-  "Pull menyimpan data akun seperti nama, email, nomor WhatsApp, role, dan profil yang Anda isi.",
-  "Data digunakan untuk autentikasi, personalisasi onboarding, dan menampilkan profil komunitas.",
-  "Kami tidak membagikan data kontak pribadi ke pihak lain tanpa kebutuhan fitur atau persetujuan yang jelas.",
-  "Anda dapat memperbarui data profil melalui fitur akun saat halaman pengaturan tersedia.",
+export const metadata: Metadata = {
+  title: "Kebijakan Privasi | Pull",
+  description: "Data pribadi yang diproses Pull, tujuannya, berapa lama disimpan, dan hak Anda.",
+};
+
+// Keep this page in line with the retention periods in
+// supabase/migrations/202612070001_integrity_privacy_hardening.sql and
+// app/api/maintenance/retention/route.ts.
+const sections: readonly LegalSection[] = [
+  {
+    title: "Siapa kami",
+    paragraphs: [
+      "Pull adalah platform yang mempertemukan UMKM, pekerja lepas, dan supplier. Tim pengelola Pull adalah pengendali data pribadi yang Anda berikan saat memakai layanan ini, sebagaimana dimaksud dalam Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).",
+      "Pertanyaan dan permintaan terkait data pribadi dapat dikirim ke halo@pull.id.",
+    ],
+  },
+  {
+    title: "Data yang kami proses",
+    items: [
+      "Data akun: nama, alamat email, kata sandi (disimpan dalam bentuk hash oleh penyedia autentikasi), peran yang Anda pilih, dan status akun.",
+      "Data kontak: nomor WhatsApp dan status verifikasinya.",
+      "Data profil usaha (UMKM dan supplier): nama usaha, kategori, deskripsi, alamat, kecamatan, koordinat lokasi, logo, foto produk, situs web, dan metode pembayaran yang Anda tampilkan.",
+      "Data profil pekerja: keahlian, preferensi pekerjaan, ketersediaan, dan portofolio.",
+      "Dokumen verifikasi identitas (KYC) yang Anda unggah, beserta hasil peninjauannya.",
+      "Data transaksi: pool pembelian bersama, pesanan, lowongan, lamaran, penyelesaian pekerjaan, rating, dan notifikasi.",
+      "Log aktivitas: masuk dan keluar, perubahan peran, dan tindakan penting di dalam aplikasi, untuk keamanan dan audit.",
+      "Data teknis: alamat IP dan user agent browser. Keduanya diubah menjadi hash berkunci sebelum disimpan dan hanya dipakai untuk membatasi percobaan masuk yang berlebihan serta menghitung kunjungan toko satu kali per pengunjung per hari.",
+    ],
+  },
+  {
+    title: "Tujuan dan dasar pemrosesan",
+    items: [
+      "Menjalankan layanan yang Anda minta, seperti membuat akun, mengelola toko, bergabung ke pool, melamar pekerjaan, dan memproses pesanan (pelaksanaan perjanjian).",
+      "Memverifikasi identitas dan nomor WhatsApp untuk mengurangi penipuan antarpengguna (kepentingan yang sah).",
+      "Menjaga keamanan akun dan platform, termasuk pembatasan percobaan masuk dan log audit (kepentingan yang sah dan kewajiban hukum).",
+      "Mengirim ringkasan notifikasi melalui email. Anda dapat mematikannya kapan saja di pengaturan notifikasi (persetujuan).",
+      "Menampilkan statistik kunjungan dan kontak kepada pemilik toko tanpa mengungkap identitas pengunjung.",
+    ],
+  },
+  {
+    title: "Siapa yang dapat melihat data Anda",
+    items: [
+      "Publik: profil toko UMKM yang Anda aktifkan, termasuk nama usaha, produk, alamat, dan kontak yang Anda pilih untuk ditampilkan.",
+      "Pengguna lain dalam transaksi: misalnya pemilik lowongan melihat lamaran Anda, dan nomor WhatsApp terverifikasi dapat dibuka oleh pengguna yang berhubungan dengan Anda.",
+      "Admin Pull: untuk meninjau dokumen KYC dan menangani penyalahgunaan. Dokumen KYC hanya dibuka melalui tautan sementara.",
+      "Penyedia layanan yang memproses data atas nama kami: Supabase (basis data, autentikasi, dan penyimpanan berkas), Vercel (hosting aplikasi), Resend (pengiriman email, bila diaktifkan), dan OpenStreetMap (ubin peta; browser Anda mengambilnya langsung sehingga alamat IP Anda terlihat oleh server peta).",
+    ],
+    paragraphs: [
+      "Kami tidak menjual data pribadi dan tidak membagikannya untuk iklan.",
+    ],
+  },
+  {
+    title: "Transfer data ke luar negeri",
+    paragraphs: [
+      "Penyedia layanan di atas dapat menyimpan atau memproses data di luar wilayah Indonesia. Kami hanya memakai penyedia yang menerapkan perlindungan setara, termasuk enkripsi saat transit dan saat disimpan, sesuai ketentuan transfer data dalam UU PDP.",
+    ],
+  },
+  {
+    title: "Berapa lama data disimpan",
+    items: [
+      "Data akun dan profil: selama akun aktif, lalu dihapus atau dianonimkan saat Anda menghapus akun.",
+      "Dokumen KYC: dihapus otomatis paling lambat 90 hari setelah keputusan peninjauan. Catatan keputusan tetap disimpan tanpa berkas dokumen.",
+      "Log aktivitas dan log kontak: 400 hari.",
+      "Notifikasi yang sudah dibaca: 180 hari.",
+      "Hash kunjungan dan percobaan masuk: 30 hari dan 1 hari.",
+      "Data pesanan dan pembayaran yang masih dibutuhkan pengguna lain disimpan dalam bentuk yang tidak lagi mengidentifikasi Anda.",
+    ],
+  },
+  {
+    title: "Hak Anda",
+    items: [
+      "Mengakses dan memperbaiki data profil melalui halaman pengaturan.",
+      "Menghapus akun beserta data Anda melalui menu Hapus akun di halaman pengaturan.",
+      "Menarik persetujuan email notifikasi melalui pengaturan notifikasi.",
+      "Meminta salinan data, membatasi, atau menolak pemrosesan tertentu dengan mengirim email ke halo@pull.id. Kami menanggapi dalam jangka waktu yang ditetapkan UU PDP.",
+      "Mengajukan pengaduan kepada lembaga pengawas pelindungan data pribadi.",
+    ],
+  },
+  {
+    title: "Keamanan",
+    paragraphs: [
+      "Koneksi ke Pull dienkripsi. Akses ke data diatur oleh kebijakan keamanan tingkat baris di basis data sehingga setiap pengguna hanya dapat membaca data yang menjadi haknya. Dokumen KYC disimpan di wadah privat. Jika terjadi kegagalan pelindungan data pribadi, kami memberi tahu Anda dan lembaga terkait paling lambat 3 x 24 jam sesuai UU PDP.",
+    ],
+  },
+  {
+    title: "Usia pengguna",
+    paragraphs: [
+      "Pull ditujukan bagi pengguna berusia 18 tahun ke atas. Kami tidak dengan sengaja memproses data anak.",
+    ],
+  },
+  {
+    title: "Perubahan kebijakan",
+    paragraphs: [
+      "Kami dapat memperbarui kebijakan ini. Perubahan penting akan diumumkan di aplikasi sebelum berlaku. Tanggal berlaku di atas menunjukkan versi terbaru.",
+    ],
+  },
 ];
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-[#f8faf7] px-4 py-10 text-[#10231d] md:px-8">
-      <section className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-        <Link
-          href="/register"
-          className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-[#36544a] transition-colors hover:text-[#10231d]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Kembali
-        </Link>
-
-        <div className="space-y-3">
-          <p className="text-sm font-bold uppercase tracking-[0.24em] text-[#299a45]">
-            Pull
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight text-[#145c46]">
-            Kebijakan Privasi
-          </h1>
-          <p className="text-sm leading-relaxed text-[#36544a]">
-            Ringkasan awal bagaimana Pull menangani data pengguna. Dokumen ini
-            perlu diperinci sebelum fitur produksi dipakai luas.
-          </p>
-        </div>
-
-        <div className="rounded-[2rem] border border-[#e6eee9] bg-white p-6 shadow-xl shadow-emerald-950/5 md:p-8">
-          <ol className="space-y-4">
-            {policies.map((policy, index) => (
-              <li key={policy} className="flex gap-4">
-                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#eef8f2] text-sm font-bold text-[#145c46]">
-                  {index + 1}
-                </span>
-                <p className="pt-1 text-sm leading-relaxed text-[#36544a]">
-                  {policy}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-    </main>
+    <LegalDocument
+      title="Kebijakan Privasi"
+      effectiveDate="7 Desember 2026"
+      summary="Kebijakan ini menjelaskan data pribadi apa yang diproses Pull, untuk apa, siapa yang dapat melihatnya, berapa lama disimpan, dan hak Anda atas data tersebut."
+      sections={sections}
+    />
   );
 }

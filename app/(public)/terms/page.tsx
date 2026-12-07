@@ -1,53 +1,92 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import type { Metadata } from "next";
+import { LegalDocument, type LegalSection } from "@/components/legal-document";
 
-const terms = [
-  "Gunakan Pull untuk kebutuhan kolaborasi UMKM dan pekerja secara bertanggung jawab.",
-  "Informasi profil, peluang kerja, dan kebutuhan usaha harus ditulis dengan jujur.",
-  "Pengguna bertanggung jawab menjaga keamanan akun dan aktivitas yang dilakukan melalui akun tersebut.",
-  "Pull dapat membatasi akses jika ada penyalahgunaan, spam, atau aktivitas yang merugikan komunitas.",
+export const metadata: Metadata = {
+  title: "Syarat dan Ketentuan | Pull",
+  description: "Aturan penggunaan Pull bagi UMKM, pekerja, dan supplier.",
+};
+
+const sections: readonly LegalSection[] = [
+  {
+    title: "Penerimaan syarat",
+    paragraphs: [
+      "Dengan membuat akun atau memakai Pull, Anda menyetujui syarat ini dan Kebijakan Privasi Pull. Jika Anda tidak setuju, jangan gunakan layanan ini.",
+    ],
+  },
+  {
+    title: "Tentang layanan",
+    paragraphs: [
+      "Pull mempertemukan UMKM, pekerja lepas, dan supplier untuk pembelian bersama (pool), pesanan ke supplier, dan lowongan kerja jangka pendek. Pull menyediakan sarana; perjanjian jual beli dan perjanjian kerja terjadi langsung di antara pengguna. Pull bukan penjual, pembeli, pemberi kerja, maupun agen dalam transaksi tersebut.",
+      "Pembayaran saat ini dilakukan langsung antarpengguna di luar Pull. Pull tidak memegang dana pengguna.",
+    ],
+  },
+  {
+    title: "Akun dan peran",
+    items: [
+      "Anda wajib berusia minimal 18 tahun dan memberikan data yang benar.",
+      "Setiap akun memilih satu peran (UMKM, pekerja, atau supplier). Peran tidak dapat diubah sendiri setelah dipilih.",
+      "Anda bertanggung jawab menjaga kerahasiaan kata sandi dan semua aktivitas melalui akun Anda. Segera hubungi kami jika akun Anda disalahgunakan.",
+      "Verifikasi WhatsApp dan dokumen identitas (KYC) membantu pengguna lain menilai kepercayaan, tetapi bukan jaminan dari Pull atas pengguna tersebut.",
+    ],
+  },
+  {
+    title: "Kewajiban pengguna",
+    items: [
+      "UMKM yang membuka lowongan bertanggung jawab atas deskripsi pekerjaan, upah, keselamatan kerja, dan kepatuhan terhadap peraturan ketenagakerjaan.",
+      "Supplier bertanggung jawab atas kebenaran katalog, harga, stok, dan pengiriman barang.",
+      "Pekerja bertanggung jawab atas kebenaran profil, keahlian, dan portofolio yang ditampilkan.",
+      "Anggota pool berkomitmen membeli jumlah yang mereka masukkan jika pool mencapai target.",
+    ],
+  },
+  {
+    title: "Larangan",
+    items: [
+      "Informasi palsu, penipuan, atau meniru orang lain.",
+      "Menawarkan barang atau pekerjaan yang melanggar hukum.",
+      "Spam, pengumpulan data pengguna lain, atau manipulasi rating dan statistik.",
+      "Mencoba mengakses data yang bukan hak Anda atau mengganggu sistem Pull. Celah keamanan dilaporkan sesuai kebijakan keamanan di repositori Pull, bukan dieksploitasi.",
+    ],
+  },
+  {
+    title: "Konten pengguna",
+    paragraphs: [
+      "Anda tetap memiliki konten yang Anda unggah, seperti logo, foto produk, dan deskripsi. Anda memberi Pull izin untuk menyimpan dan menampilkannya sejauh diperlukan untuk menjalankan layanan. Izin ini berakhir saat konten atau akun Anda dihapus, kecuali untuk catatan transaksi yang masih dibutuhkan pengguna lain.",
+    ],
+  },
+  {
+    title: "Penangguhan dan penghapusan akun",
+    paragraphs: [
+      "Pull dapat menangguhkan akun yang melanggar syarat ini atau membahayakan pengguna lain. Akun yang ditangguhkan tidak dapat mengakses data di dalam aplikasi.",
+      "Anda dapat menghapus akun kapan saja melalui halaman pengaturan setelah pesanan, pekerjaan yang diterima, dan pool yang masih berjalan diselesaikan.",
+    ],
+  },
+  {
+    title: "Batasan tanggung jawab",
+    paragraphs: [
+      "Pull disediakan sebagaimana adanya. Sejauh diizinkan hukum, Pull tidak bertanggung jawab atas kerugian yang timbul dari transaksi antarpengguna, kualitas barang atau pekerjaan, maupun gangguan layanan di luar kendali kami. Ketentuan ini tidak membatasi hak Anda sebagai konsumen menurut peraturan perundang-undangan.",
+    ],
+  },
+  {
+    title: "Perubahan syarat",
+    paragraphs: [
+      "Kami dapat memperbarui syarat ini. Perubahan penting akan diumumkan di aplikasi sebelum berlaku. Dengan tetap memakai Pull setelah perubahan berlaku, Anda menyetujui syarat yang baru.",
+    ],
+  },
+  {
+    title: "Hukum yang berlaku dan kontak",
+    paragraphs: [
+      "Syarat ini tunduk pada hukum Republik Indonesia. Sengketa diselesaikan terlebih dahulu secara musyawarah. Pertanyaan dapat dikirim ke halo@pull.id.",
+    ],
+  },
 ];
 
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-[#f8faf7] px-4 py-10 text-[#10231d] md:px-8">
-      <section className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-        <Link
-          href="/register"
-          className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-[#36544a] transition-colors hover:text-[#10231d]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Kembali
-        </Link>
-
-        <div className="space-y-3">
-          <p className="text-sm font-bold uppercase tracking-[0.24em] text-[#299a45]">
-            Pull
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight text-[#145c46]">
-            Syarat & Ketentuan
-          </h1>
-          <p className="text-sm leading-relaxed text-[#36544a]">
-            Ringkasan awal aturan penggunaan Pull. Dokumen ini bisa diperluas
-            saat fitur transaksi, lowongan, atau komunitas mulai aktif.
-          </p>
-        </div>
-
-        <div className="rounded-[2rem] border border-[#e6eee9] bg-white p-6 shadow-xl shadow-emerald-950/5 md:p-8">
-          <ol className="space-y-4">
-            {terms.map((term, index) => (
-              <li key={term} className="flex gap-4">
-                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[#eef8f2] text-sm font-bold text-[#145c46]">
-                  {index + 1}
-                </span>
-                <p className="pt-1 text-sm leading-relaxed text-[#36544a]">
-                  {term}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-    </main>
+    <LegalDocument
+      title="Syarat dan Ketentuan"
+      effectiveDate="7 Desember 2026"
+      summary="Syarat ini mengatur penggunaan Pull oleh UMKM, pekerja, dan supplier, termasuk tanggung jawab masing-masing pihak."
+      sections={sections}
+    />
   );
 }
